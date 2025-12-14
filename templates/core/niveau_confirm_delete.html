@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+
+{% block title %}Supprimer niveau{% endblock %}
+
+{% block content %}
+<h1>Supprimer le niveau</h1>
+
+<div class="card">
+    <p>Supprimer le niveau <strong>{{ object.nom }}</strong> ?</p>
+    <form method="post">
+        {% csrf_token %}
+        <button type="submit" class="btn-danger">Oui, supprimer</button>
+        <a href="{% url 'core:liste_niveaux' %}" class="btn-secondary">Annuler</a>
+    </form>
+</div>
+{% endblock %}

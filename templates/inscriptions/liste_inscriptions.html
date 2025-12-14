@@ -1,0 +1,751 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Inscriptions - AZ GROUPS{% endblock %}
+{% block page_title %}Gestion des inscriptions{% endblock %}
+{% block current_page %}Inscriptions{% endblock %}
+
+{% block content %}
+<div class="inscriptions-dashboard">
+
+    <!-- En-tête avec statistiques -->
+    <div class="inscriptions-header">
+        <div class="header-content">
+            <h1><i class="fas fa-user-graduate"></i> Inscriptions</h1>
+            <p class="subtitle">Gérez toutes les inscriptions académiques en un seul endroit</p>
+        </div>
+        
+        <div class="header-stats">
+            <div class="stat-card">
+                <div class="stat-icon total">
+                    <i class="fas fa-users"></i>
+                </div>
+                <div class="stat-info">
+                    <span class="stat-value">{{ total_inscriptions }}</span>
+                    <span class="stat-label">Inscriptions totales</span>
+                </div>
+            </div>
+            
+            <div class="stat-card">
+                <div class="stat-icon active">
+                    <i class="fas fa-check-circle"></i>
+                </div>
+                <div class="stat-info">
+                    <span class="stat-value">{{ inscriptions_validees }}</span>
+                    <span class="stat-label">Validées</span>
+                </div>
+            </div>
+            
+            <div class="stat-card">
+                <div class="stat-icon pending">
+                    <i class="fas fa-clock"></i>
+                </div>
+                <div class="stat-info">
+                    <span class="stat-value">{{ inscriptions_preinscrites }}</span>
+                    <span class="stat-label">Pré-inscriptions</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filtres avancés -->
+    <div class="modern-filters">
+        <form method="get" class="filter-form">
+            <div class="filter-grid">
+                <!-- Recherche intelligente -->
+                <div class="filter-group">
+                    <label class="filter-label">
+                        <i class="fas fa-search"></i>
+                        Recherche
+                    </label>
+                    <div class="search-wrapper">
+                        <input type="text" 
+                               name="q" 
+                               value="{{ request.GET.q }}"
+                               placeholder="Nom, prénom, tuteur, téléphone..."
+                               class="search-input">
+                        <i class="fas fa-search search-icon"></i>
+                    </div>
+                </div>
+
+                <!-- Année scolaire -->
+                <div class="filter-group">
+                    <label class="filter-label">
+                        <i class="fas fa-calendar-alt"></i>
+                        Année scolaire
+                    </label>
+                    <select name="annee" class="select-input">
+                        <option value="">Toutes les années</option>
+                        {% for annee in annees_scolaires %}
+                            <option value="{{ annee }}"
+                                    {% if request.GET.annee == annee %}selected{% endif %}>
+                                {{ annee }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <!-- Niveau -->
+                <div class="filter-group">
+                    <label class="filter-label">
+                        <i class="fas fa-layer-group"></i>
+                        Niveau
+                    </label>
+                    <select name="niveau" class="select-input">
+                        <option value="">Tous les niveaux</option>
+                        {% for niveau in niveaux %}
+                            <option value="{{ niveau.id }}"
+                                    {% if request.GET.niveau|default:'' == niveau.id|stringformat:"s" %}selected{% endif %}>
+                                {{ niveau.nom }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <!-- Groupe -->
+                <div class="filter-group">
+                    <label class="filter-label">
+                        <i class="fas fa-users"></i>
+                        Groupe
+                    </label>
+                    <select name="groupe" class="select-input">
+                        <option value="">Tous les groupes</option>
+                        {% for groupe in groupes %}
+                            <option value="{{ groupe.id }}"
+                                    {% if request.GET.groupe|default:'' == groupe.id|stringformat:"s" %}selected{% endif %}>
+                                {{ groupe.nom }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <!-- Statut -->
+                <div class="filter-group">
+                    <label class="filter-label">
+                        <i class="fas fa-tag"></i>
+                        Statut
+                    </label>
+                    <select name="statut" class="select-input">
+                        <option value="">Tous les statuts</option>
+                        <option value="PREINSCRIT"
+                                {% if request.GET.statut == 'PREINSCRIT' %}selected{% endif %}>
+                            Pré-inscrit
+                        </option>
+                        <option value="VALIDE"
+                                {% if request.GET.statut == 'VALIDE' %}selected{% endif %}>
+                            Validé
+                        </option>
+                        <option value="FINALISE"
+                                {% if request.GET.statut == 'FINALISE' %}selected{% endif %}>
+                            Finalisé
+                        </option>
+                        <option value="RESILIE"
+                                {% if request.GET.statut == 'RESILIE' %}selected{% endif %}>
+                            Résilié
+                        </option>
+                    </select>
+                </div>
+
+                <!-- Période -->
+                <div class="filter-group">
+                    <label class="filter-label">
+                        <i class="far fa-calendar"></i>
+                        Période
+                    </label>
+                    <div class="date-range">
+                        <input type="date" 
+                               name="date_debut" 
+                               value="{{ request.GET.date_debut }}"
+                               class="date-input"
+                               placeholder="Début">
+                        <span class="date-separator">à</span>
+                        <input type="date" 
+                               name="date_fin" 
+                               value="{{ request.GET.date_fin }}"
+                               class="date-input"
+                               placeholder="Fin">
+                    </div>
+                </div>
+            </div>
+
+            <div class="filter-actions">
+                <button type="submit" class="btn-primary">
+                    <i class="fas fa-filter"></i>
+                    Appliquer les filtres
+                </button>
+                <button type="button" class="btn-secondary" id="resetFilters">
+                    <i class="fas fa-redo"></i>
+                    Réinitialiser
+                </button>
+                <button type="button" class="btn-tertiary" id="saveFilterBtn">
+                    <i class="fas fa-bookmark"></i>
+                    Sauvegarder ce filtre
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Actions rapides -->
+    <div class="quick-actions">
+        <div class="actions-left">
+            <a href="{% url 'inscriptions:ajouter_inscription' %}" class="btn-success">
+                <i class="fas fa-plus-circle"></i>
+                Nouvelle inscription
+            </a>
+            <button class="btn-secondary" id="batchActionsBtn">
+                <i class="fas fa-tasks"></i>
+                Actions groupées
+            </button>
+            <button class="btn-tertiary" id="importBtn">
+                <i class="fas fa-file-import"></i>
+                Importer
+            </button>
+        </div>
+        
+        <div class="actions-right">
+            <div class="export-dropdown">
+                <button class="btn-export">
+                    <i class="fas fa-download"></i>
+                    Exporter
+                    <i class="fas fa-chevron-down"></i>
+                </button>
+                <div class="export-menu">
+                    <a href="{% url 'inscriptions:export_inscriptions_excel' %}?{{ request.GET.urlencode }}" 
+                       class="export-item">
+                        <i class="fas fa-file-excel"></i>
+                        Excel (.xlsx)
+                    </a>
+                    <a href="{% url 'inscriptions:export_inscriptions_pdf' %}?{{ request.GET.urlencode }}" 
+                       class="export-item">
+                        <i class="fas fa-file-pdf"></i>
+                        PDF
+                    </a>
+                    <a href="#" class="export-item" onclick="exportCSV()">
+                        <i class="fas fa-file-csv"></i>
+                        CSV
+                    </a>
+                </div>
+            </div>
+            
+            <button class="btn-tertiary" id="viewToggle">
+                <i class="fas fa-th-large"></i>
+                Vue
+            </button>
+        </div>
+    </div>
+
+    <!-- Tableau des inscriptions -->
+    <div class="modern-table-container">
+        <div class="table-toolbar">
+            <div class="toolbar-left">
+                <div class="select-all">
+                    <input type="checkbox" id="selectAll">
+                    <label for="selectAll">Sélectionner tout</label>
+                </div>
+                <div class="selected-count">
+                    <span id="selectedCount">0</span> sélectionné(s)
+                </div>
+            </div>
+            <div class="toolbar-right">
+                <div class="table-search">
+                    <input type="text" placeholder="Rechercher dans le tableau..." id="tableSearch">
+                    <i class="fas fa-search"></i>
+                </div>
+            </div>
+        </div>
+        
+        <div class="table-responsive">
+            <table class="modern-table" id="inscriptionsTable">
+                <thead>
+                    <tr>
+                        <th width="40">
+                            <input type="checkbox" id="headerCheckbox">
+                        </th>
+                        <th>
+                            <div class="table-header-cell">
+                                <span>Élève</span>
+                                <i class="fas fa-sort"></i>
+                            </div>
+                        </th>
+                        <th>
+                            <div class="table-header-cell">
+                                <span>Niveau</span>
+                                <i class="fas fa-sort"></i>
+                            </div>
+                        </th>
+                        <th>
+                            <div class="table-header-cell">
+                                <span>Groupe</span>
+                                <i class="fas fa-sort"></i>
+                            </div>
+                        </th>
+                        <th>
+                            <div class="table-header-cell">
+                                <span>Année scolaire</span>
+                                <i class="fas fa-sort"></i>
+                            </div>
+                        </th>
+                        <th>
+                            <div class="table-header-cell">
+                                <span>Date inscription</span>
+                                <i class="fas fa-sort"></i>
+                            </div>
+                        </th>
+                        <th>Statut</th>
+                        <th class="text-right">Montant</th>
+                        <th class="text-center">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for inscription in inscriptions %}
+                    <tr class="inscription-row" 
+                        data-inscription-id="{{ inscription.pk }}"
+                        data-status="{{ inscription.statut }}"
+                        data-groupe="{{ inscription.groupe.nom }}">
+                        <td>
+                            <input type="checkbox" class="row-checkbox" value="{{ inscription.pk }}">
+                        </td>
+                        <td>
+                            <div class="student-info-cell">
+                                <div class="student-avatar">
+                                    {{ inscription.eleve.nom|first|upper }}{{ inscription.eleve.prenom|first|upper }}
+                                </div>
+                                <div class="student-details">
+                                    <strong>{{ inscription.eleve.nom|upper }} {{ inscription.eleve.prenom|capfirst }}</strong>
+                                    <div class="student-meta">
+                                        <span class="meta-item">
+                                            <i class="fas fa-phone"></i>
+                                            {{ inscription.eleve.telephone|default:"-" }}
+                                        </span>
+                                        <span class="meta-item">
+                                            <i class="fas fa-user-tie"></i>
+                                            {{ inscription.eleve.tuteur|default:"-" }}
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <span class="niveau-badge" 
+                                  style="background: {{ inscription.groupe.niveau.couleur|default:'#3b82f6' }}20; 
+                                         color: {{ inscription.groupe.niveau.couleur|default:'#3b82f6' }};">
+                                <i class="fas fa-layer-group"></i>
+                                {{ inscription.groupe.niveau.nom }}
+                            </span>
+                        </td>
+                        <td>
+                            <div class="groupe-info">
+                                <span class="groupe-name">{{ inscription.groupe.nom }}</span>
+                                <small class="groupe-schedule">
+                                    <i class="far fa-clock"></i>
+                                    {{ inscription.groupe.horaire|default:"-" }}
+                                </small>
+                            </div>
+                        </td>
+                        <td>
+                            <span class="year-badge">
+                                <i class="fas fa-calendar"></i>
+                                {{ inscription.annee_scolaire }}
+                            </span>
+                        </td>
+                        <td>
+                            <div class="date-cell">
+                                <span class="date-day">{{ inscription.date_inscription|date:"d" }}</span>
+                                <span class="date-month">{{ inscription.date_inscription|date:"M" }}</span>
+                                <span class="date-year">{{ inscription.date_inscription|date:"Y" }}</span>
+                            </div>
+                        </td>
+                        <td>
+                            {% with statut=inscription.statut %}
+                                {% if statut == 'VALIDE' %}
+                                <span class="status-badge success">
+                                    <i class="fas fa-check-circle"></i>
+                                    {{ inscription.get_statut_display }}
+                                </span>
+                                {% elif statut == 'FINALISE' %}
+                                <span class="status-badge primary">
+                                    <i class="fas fa-flag-checkered"></i>
+                                    {{ inscription.get_statut_display }}
+                                </span>
+                                {% elif statut == 'RESILIE' %}
+                                <span class="status-badge warning">
+                                    <i class="fas fa-exclamation-triangle"></i>
+                                    {{ inscription.get_statut_display }}
+                                </span>
+                                {% elif statut == 'PREINSCRIT' %}
+                                <span class="status-badge info">
+                                    <i class="fas fa-clock"></i>
+                                    {{ inscription.get_statut_display }}
+                                </span>
+                                {% else %}
+                                <span class="status-badge">
+                                    {{ inscription.get_statut_display }}
+                                </span>
+                                {% endif %}
+                            {% endwith %}
+                        </td>
+                        <td class="text-right">
+                        <div class="amount-cell">
+                            {% if inscription.frais_scolarite %}
+                                <span class="amount-value">
+                                    {{ inscription.frais_scolarite }} DH
+                                </span>
+                                <small class="amount-detail">
+                                    Payé : {{ inscription.montant_paye|default:"0" }} DH
+                                    {% if inscription.reste_a_payer > 0 %}
+                                        • Reste : {{ inscription.reste_a_payer }} DH
+                                    {% endif %}
+                                </small>
+                            {% else %}
+                                <span class="amount-value">-</span>
+                            {% endif %}
+                        </div>
+                    </td>
+
+                        <td>
+                            <div class="action-buttons">
+                                <a href="{% url 'inscriptions:modifier_inscription' inscription.pk %}" 
+                                   class="btn-action btn-edit" 
+                                   title="Modifier">
+                                    <i class="fas fa-edit"></i>
+                                </a>
+                                <a href="{% url 'inscriptions:supprimer_inscription' inscription.pk %}" 
+                                   class="btn-action btn-delete" 
+                                   title="Supprimer"
+                                   onclick="return confirm('Supprimer cette inscription ?');">
+                                    <i class="fas fa-trash"></i>
+                                </a>
+                                <a href="#" 
+                                   class="btn-action btn-details" 
+                                   title="Détails"
+                                   onclick="showInscriptionDetails({{ inscription.pk }})">
+                                    <i class="fas fa-eye"></i>
+                                </a>
+                                <div class="dropdown-action">
+                                    <button class="btn-action btn-more">
+                                        <i class="fas fa-ellipsis-v"></i>
+                                    </button>
+                                    <div class="dropdown-menu">
+                                        <a href="#" class="dropdown-item">
+                                            <i class="fas fa-file-invoice"></i>
+                                            Générer contrat
+                                        </a>
+                                        <a href="#" class="dropdown-item">
+                                            <i class="fas fa-envelope"></i>
+                                            Envoyer email
+                                        </a>
+                                        <a href="#" class="dropdown-item">
+                                            <i class="fas fa-credit-card"></i>
+                                            Ajouter paiement
+                                        </a>
+                                        <a href="#" class="dropdown-item">
+                                            <i class="fas fa-copy"></i>
+                                            Dupliquer
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="9">
+                            <div class="empty-state">
+                                <i class="fas fa-user-graduate fa-3x"></i>
+                                <h4>Aucune inscription trouvée</h4>
+                                <p>Utilisez les filtres pour affiner votre recherche ou créez une nouvelle inscription</p>
+                                <a href="{% url 'inscriptions:ajouter_inscription' %}" class="btn-primary">
+                                    <i class="fas fa-plus"></i>
+                                    Créer une inscription
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        <!-- Pagination -->
+        {% if inscriptions.has_other_pages %}
+        <div class="pagination-container">
+            <div class="pagination-info">
+                Affichage de {{ inscriptions.start_index }} à {{ inscriptions.end_index }} 
+                sur {{ inscriptions.paginator.count }} inscriptions
+            </div>
+            <div class="pagination-controls">
+                {% if inscriptions.has_previous %}
+                <a href="?page={{ inscriptions.previous_page_number }}{% for key,value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}" 
+                   class="pagination-btn">
+                    <i class="fas fa-chevron-left"></i>
+                </a>
+                {% endif %}
+                
+                {% for num in inscriptions.paginator.page_range %}
+                    {% if inscriptions.number == num %}
+                    <span class="pagination-btn active">{{ num }}</span>
+                    {% elif num > inscriptions.number|add:'-3' and num < inscriptions.number|add:'3' %}
+                    <a href="?page={{ num }}{% for key,value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}" 
+                       class="pagination-btn">{{ num }}</a>
+                    {% endif %}
+                {% endfor %}
+                
+                {% if inscriptions.has_next %}
+                <a href="?page={{ inscriptions.next_page_number }}{% for key,value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}" 
+                   class="pagination-btn">
+                    <i class="fas fa-chevron-right"></i>
+                </a>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Vue cartes (alternative) -->
+    <div class="cards-view" id="cardsView" style="display: none;">
+        <div class="cards-grid">
+            {% for inscription in inscriptions %}
+            <div class="inscription-card" data-status="{{ inscription.statut }}">
+                <div class="card-header">
+                    <div class="student-avatar large">
+                        {{ inscription.eleve.nom|first|upper }}{{ inscription.eleve.prenom|first|upper }}
+                    </div>
+                    <div class="student-info">
+                        <h4>{{ inscription.eleve.nom|upper }} {{ inscription.eleve.prenom|capfirst }}</h4>
+                        <p>{{ inscription.eleve.telephone|default:"-" }}</p>
+                    </div>
+                    <div class="card-actions">
+                        <input type="checkbox" class="card-checkbox" value="{{ inscription.pk }}">
+                    </div>
+                </div>
+                
+                <div class="card-body">
+                    <div class="card-row">
+                        <i class="fas fa-layer-group"></i>
+                        <span>{{ inscription.groupe.niveau.nom }}</span>
+                    </div>
+                    <div class="card-row">
+                        <i class="fas fa-users"></i>
+                        <span>{{ inscription.groupe.nom }}</span>
+                    </div>
+                    <div class="card-row">
+                        <i class="fas fa-calendar"></i>
+                        <span>{{ inscription.annee_scolaire }}</span>
+                    </div>
+                    <div class="card-row">
+                        <i class="far fa-calendar-alt"></i>
+                        <span>{{ inscription.date_inscription|date:"d/m/Y" }}</span>
+                    </div>
+                    <div class="card-row">
+                        <i class="fas fa-money-bill-wave"></i>
+                        <span>{{ inscription.frais_scolarite|default:"0" }} DH</span>
+                    </div>
+                </div>
+                
+                <div class="card-footer">
+                    {% if inscription.statut == 'VALIDE' %}
+                    <span class="card-status success">{{ inscription.get_statut_display }}</span>
+                    {% elif inscription.statut == 'FINALISE' %}
+                    <span class="card-status primary">{{ inscription.get_statut_display }}</span>
+                    {% elif inscription.statut == 'RESILIE' %}
+                    <span class="card-status warning">{{ inscription.get_statut_display }}</span>
+                    {% elif inscription.statut == 'PREINSCRIT' %}
+                    <span class="card-status info">{{ inscription.get_statut_display }}</span>
+                    {% endif %}
+                    
+                    <div class="card-actions">
+                        <a href="{% url 'inscriptions:modifier_inscription' inscription.pk %}" 
+                           class="btn-icon">
+                            <i class="fas fa-edit"></i>
+                        </a>
+                        <a href="{% url 'inscriptions:supprimer_inscription' inscription.pk %}" 
+                           class="btn-icon"
+                           onclick="return confirm('Supprimer cette inscription ?');">
+                            <i class="fas fa-trash"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<!-- Styles CSS -->
+
+
+<!-- JavaScript -->
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Réinitialisation des filtres
+    document.getElementById('resetFilters').addEventListener('click', function() {
+        document.querySelectorAll('.search-input, .date-input, .select-input').forEach(input => {
+            input.value = '';
+        });
+        document.querySelector('.filter-form').submit();
+    });
+    
+    // Toggle vue tableau/cartes
+    document.getElementById('viewToggle').addEventListener('click', function() {
+        const tableView = document.getElementById('inscriptionsTable').closest('.table-responsive');
+        const cardsView = document.getElementById('cardsView');
+        
+        if (tableView.style.display === 'none') {
+            tableView.style.display = 'block';
+            cardsView.style.display = 'none';
+            this.innerHTML = '<i class="fas fa-th-large"></i> Vue cartes';
+        } else {
+            tableView.style.display = 'none';
+            cardsView.style.display = 'block';
+            this.innerHTML = '<i class="fas fa-list"></i> Vue tableau';
+        }
+    });
+    
+    // Sélection multiple
+    const selectAll = document.getElementById('selectAll');
+    const headerCheckbox = document.getElementById('headerCheckbox');
+    const rowCheckboxes = document.querySelectorAll('.row-checkbox');
+    const cardCheckboxes = document.querySelectorAll('.card-checkbox');
+    
+    function updateSelectionCount() {
+        const selectedCount = document.querySelectorAll('.row-checkbox:checked, .card-checkbox:checked').length;
+        document.getElementById('selectedCount').textContent = selectedCount;
+    }
+    
+    selectAll?.addEventListener('change', function() {
+        const isChecked = this.checked;
+        rowCheckboxes.forEach(cb => cb.checked = isChecked);
+        cardCheckboxes.forEach(cb => cb.checked = isChecked);
+        updateSelectionCount();
+    });
+    
+    headerCheckbox?.addEventListener('change', function() {
+        const isChecked = this.checked;
+        rowCheckboxes.forEach(cb => cb.checked = isChecked);
+        updateSelectionCount();
+    });
+    
+    [...rowCheckboxes, ...cardCheckboxes].forEach(checkbox => {
+        checkbox.addEventListener('change', updateSelectionCount);
+    });
+    
+    // Recherche dans le tableau
+    document.getElementById('tableSearch')?.addEventListener('input', function() {
+        const searchTerm = this.value.toLowerCase();
+        const rows = document.querySelectorAll('.inscription-row');
+        
+        rows.forEach(row => {
+            const text = row.textContent.toLowerCase();
+            row.style.display = text.includes(searchTerm) ? '' : 'none';
+        });
+    });
+    
+    // Tri du tableau
+    document.querySelectorAll('.table-header-cell').forEach(header => {
+        header.addEventListener('click', function() {
+            const field = this.querySelector('span').textContent.toLowerCase();
+            const currentOrder = this.classList.contains('asc') ? 'desc' : 'asc';
+            
+            // Réinitialiser tous les tris
+            document.querySelectorAll('.table-header-cell').forEach(h => {
+                h.classList.remove('asc', 'desc');
+            });
+            
+            // Appliquer le tri actuel
+            this.classList.add(currentOrder);
+            
+            // Trier les données
+            sortTable(field, currentOrder);
+        });
+    });
+    
+    function sortTable(field, order) {
+        // Implémentation du tri côté client
+        console.log(`Tri par ${field} (${order})`);
+        // Vous pouvez implémenter ici le tri réel des données
+    }
+    
+    // Actions groupées
+    document.getElementById('batchActionsBtn').addEventListener('click', function() {
+        const selected = document.querySelectorAll('.row-checkbox:checked, .card-checkbox:checked');
+        if (selected.length === 0) {
+            alert('Veuillez sélectionner au moins une inscription');
+            return;
+        }
+        
+        // Afficher un menu d'actions groupées
+        const actions = ['Exporter sélection', 'Changer statut', 'Envoyer email groupé', 'Supprimer'];
+        const action = prompt(`Actions disponibles:\n${actions.join('\n')}\n\nEntrez le numéro de l'action:`);
+        
+        if (action) {
+            // Implémentation des actions groupées
+            alert(`Action ${action} sur ${selected.length} inscriptions`);
+        }
+    });
+    
+    // Import
+    document.getElementById('importBtn').addEventListener('click', function() {
+        // Implémentation de l'import
+        alert('Fonctionnalité d\'import à implémenter');
+    });
+    
+    // Sauvegarde de filtre
+    document.getElementById('saveFilterBtn').addEventListener('click', function() {
+        const filterName = prompt('Nommez ce filtre :');
+        if (filterName) {
+            // Sauvegarder le filtre
+            alert(`Filtre "${filterName}" sauvegardé`);
+        }
+    });
+    
+    // Détails de l'inscription
+    window.showInscriptionDetails = function(inscriptionId) {
+        // Charger les détails via AJAX
+        fetch(`/api/inscriptions/${inscriptionId}/`)
+            .then(response => response.json())
+            .then(data => {
+                // Afficher les détails dans un modal
+                alert(`Détails de l'inscription ${inscriptionId}\n\nÉlève: ${data.eleve_nom}`);
+            })
+            .catch(error => {
+                console.error('Erreur:', error);
+                alert('Impossible de charger les détails');
+            });
+    };
+    
+    // Export CSV
+    window.exportCSV = function() {
+        // Générer et télécharger un CSV
+        alert('Export CSV en cours de préparation...');
+    };
+    
+    // Auto-complétion pour la recherche
+    const searchInput = document.querySelector('.search-input');
+    if (searchInput) {
+        searchInput.addEventListener('input', function() {
+            if (this.value.length > 2) {
+                // Implémenter l'auto-complétion
+                console.log('Recherche auto-complétion:', this.value);
+            }
+        });
+    }
+    
+    // Gestion des dates
+    const dateInputs = document.querySelectorAll('.date-input');
+    dateInputs.forEach(input => {
+        input.addEventListener('change', function() {
+            if (this.name === 'date_debut' || this.name === 'date_fin') {
+                // Valider la plage de dates
+                const start = document.querySelector('[name="date_debut"]').value;
+                const end = document.querySelector('[name="date_fin"]').value;
+                
+                if (start && end && new Date(start) > new Date(end)) {
+                    alert('La date de début doit être antérieure à la date de fin');
+                    this.value = '';
+                }
+            }
+        });
+    });
+});
+</script>
+{% endblock %}

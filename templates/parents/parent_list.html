@@ -1,0 +1,122 @@
+{% extends 'base.html' %}
+{% block title %}Parents - AZ GROUPS{% endblock %}
+{% block page_title %}Liste des parents{% endblock %}
+
+{% block content %}
+
+<div class="page-header-actions">
+    <div class="page-header-left">
+        <h3 class="page-subtitle">Gestion des responsables légaux</h3>
+        <p class="page-description">
+            Consulte, ajoute et mets à jour les informations des parents et tuteurs des élèves.
+        </p>
+    </div>
+    <div class="page-header-right">
+        <a href="{% url 'parents:create' %}" class="btn-gradient">
+            <i class="fas fa-user-plus"></i>
+            <span>Ajouter un parent</span>
+        </a>
+    </div>
+</div>
+
+<div class="card card-table">
+    <div class="card-header">
+        <div class="card-header-left">
+            <h3 class="card-title">Parents enregistrés</h3>
+            <span class="badge-soft">
+                {{ parents|length }} parent{% if parents|length > 1 %}s{% endif %}
+            </span>
+        </div>
+
+        <form method="get" class="table-search">
+            <div class="search-input-wrapper">
+                <i class="fas fa-search"></i>
+                <input type="text"
+                       name="q"
+                       value="{{ request.GET.q }}"
+                       placeholder="Rechercher par nom, téléphone, email…">
+            </div>
+        </form>
+    </div>
+
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table-modern">
+                <thead>
+                <tr>
+                    <th>Nom</th>
+                    <th>Type</th>
+                    <th>Téléphone</th>
+                    <th>Email</th>
+                    <th>Élèves liés</th>
+                    <th class="text-right">Actions</th>
+                </tr>
+                </thead>
+                <tbody>
+                {% for parent in parents %}
+                    <tr>
+                        <td>
+                            <div class="cell-main">
+                                <div class="cell-avatar">
+                                    <span>{{ parent.prenom|first|upper }}{{ parent.nom|first|upper }}</span>
+                                </div>
+                                <div class="cell-text">
+                                    <span class="cell-title">{{ parent.nom|capfirst }} {{ parent.prenom|capfirst }}</span>
+                                    {% if parent.profession %}
+                                        <span class="cell-subtitle">{{ parent.profession }}</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <span class="pill-pill">
+                                {{ parent.get_type_responsable_display }}
+                            </span>
+                        </td>
+                        <td>{{ parent.telephone1 }}</td>
+                        <td>
+                            {% if parent.email %}
+                                <a href="mailto:{{ parent.email }}" class="link-soft">
+                                    {{ parent.email }}
+                                </a>
+                            {% else %}
+                                -
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% for eleve in parent.eleves.all %}
+                                <span class="tag-eleve">
+                                    {{ eleve.nom }} {{ eleve.prenom }}
+                                </span>
+                            {% empty %}
+                                <span class="text-muted">Aucun élève lié</span>
+                            {% endfor %}
+                        </td>
+                        <td class="text-right">
+                            <div class="table-actions">
+                                <a href="{% url 'parents:detail' parent.pk %}" class="btn-action btn-action-soft">
+                                    <i class="fas fa-eye"></i>
+                                </a>
+                                <a href="{% url 'parents:update' parent.pk %}" class="btn-action btn-action-primary">
+                                    <i class="fas fa-pen"></i>
+                                </a>
+                                <a href="{% url 'parents:delete' parent.pk %}" class="btn-action btn-action-danger">
+                                    <i class="fas fa-trash"></i>
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="6" class="text-center text-muted">
+                            Aucun parent enregistré pour le moment.
+                        </td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

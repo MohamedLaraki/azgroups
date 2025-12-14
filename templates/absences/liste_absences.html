@@ -1,0 +1,333 @@
+{% extends 'base.html' %} 
+
+{% block title %}Absences - AZ GROUPS{% endblock %}
+{% block page_title %}Suivi des absences{% endblock %}
+{% block current_page %}Absences{% endblock %}
+
+{% block content %}
+<div class="absence-management">
+
+    <!-- TITRE -->
+    <h1 class="page-title">Liste des absences</h1>
+
+    <!-- FILTRES + TRI -->
+    <form method="get" class="absence-filters-card">
+        <div class="absence-filters-grid">
+
+            <div class="absence-filter-group">
+                <label class="absence-filter-label">
+                    <i class="far fa-calendar-alt"></i> Date début
+                </label>
+                <input type="date"
+                       name="date_debut"
+                       value="{{ date_debut|default_if_none:'' }}"
+                       class="absence-input">
+            </div>
+
+            <div class="absence-filter-group">
+                <label class="absence-filter-label">
+                    <i class="far fa-calendar-alt"></i> Date fin
+                </label>
+                <input type="date"
+                       name="date_fin"
+                       value="{{ date_fin|default_if_none:'' }}"
+                       class="absence-input">
+            </div>
+
+            <div class="absence-filter-group">
+                <label class="absence-filter-label">
+                    <i class="fas fa-users"></i> Groupe
+                </label>
+                <select name="groupe" class="absence-input">
+                    <option value="">Tous les groupes</option>
+                    {% for g in groupes %}
+                        <option value="{{ g.id }}"
+                                {% if selected_groupe_id == g.id|stringformat:"s" %}selected{% endif %}>
+                            {{ g.niveau.nom }} - {{ g.nom }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="absence-filter-group">
+                <label class="absence-filter-label">
+                    <i class="fas fa-exclamation-circle"></i> Statut
+                </label>
+                <select name="statut" class="absence-input">
+                    <option value="">Tous les statuts</option>
+                    <option value="A" {% if selected_statut == 'A' %}selected{% endif %}>Absent</option>
+                    <option value="R" {% if selected_statut == 'R' %}selected{% endif %}>Retard</option>
+                    <option value="E" {% if selected_statut == 'E' %}selected{% endif %}>Excusé</option>
+                </select>
+            </div>
+
+            <div class="absence-filter-group">
+                <label class="absence-filter-label">
+                    <i class="fas fa-sort-amount-down"></i> Trier par
+                </label>
+                <select name="tri" class="absence-input">
+                    <option value="date_desc" {% if tri == 'date_desc' %}selected{% endif %}>Date (plus récent d'abord)</option>
+                    <option value="date_asc" {% if tri == 'date_asc' %}selected{% endif %}>Date (plus ancien d'abord)</option>
+                    <option value="eleve_asc" {% if tri == 'eleve_asc' %}selected{% endif %}>Nom élève A → Z</option>
+                    <option value="eleve_desc" {% if tri == 'eleve_desc' %}selected{% endif %}>Nom élève Z → A</option>
+                    <option value="groupe_asc" {% if tri == 'groupe_asc' %}selected{% endif %}>Groupe A → Z</option>
+                </select>
+            </div>
+
+            <div class="absence-filter-actions">
+                <button type="submit" class="absence-btn-primary">
+                    <i class="fas fa-search"></i> Filtrer
+                </button>
+            </div>
+        </div>
+    </form>
+
+    {% if absences %}
+    <!-- PETIT RÉSUMÉ -->
+    <div class="absence-summary">
+        <span><strong>{{ absences|length }}</strong> enregistrement(s) trouvé(s)</span>
+        {% if date_debut or date_fin %}
+            <span class="summary-separator">•</span>
+            <span>Période :
+                {% if date_debut %}du {{ date_debut }}{% endif %}
+                {% if date_fin %} au {{ date_fin }}{% endif %}
+            </span>
+        {% endif %}
+        {% if selected_groupe %}
+            <span class="summary-separator">•</span>
+            <span>Groupe : {{ selected_groupe }}</span>
+        {% endif %}
+    </div>
+
+    <!-- TABLEAU DES ABSENCES -->
+    <div class="absence-table-wrapper content-card">
+        <table class="absence-table">
+            <thead>
+            <tr>
+                <th>Date</th>
+                <th>Élève</th>
+                <th>Groupe</th>
+                <th>Statut</th>
+                <th>Commentaire</th>
+            </tr>
+            </thead>
+            <tbody>
+            {% for presence in absences %}
+                <tr>
+                    <td>{{ presence.date|date:"d/m/Y" }}</td>
+                    <td>{{ presence.inscription.eleve }}</td>
+                    <td>{{ presence.inscription.groupe.niveau.nom }} - {{ presence.inscription.groupe.nom }}</td>
+                    <td>
+                        {% if presence.statut == 'A' %}
+                            <span class="absence-badge badge-absent">Absent</span>
+                        {% elif presence.statut == 'R' %}
+                            <span class="absence-badge badge-late">Retard</span>
+                        {% elif presence.statut == 'E' %}
+                            <span class="absence-badge badge-excused">Excusé</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ presence.commentaire|default:"—" }}</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+        <div class="absence-empty-state">
+            <i class="fas fa-clipboard-check"></i>
+            <h3>Aucune absence trouvée</h3>
+            <p>Modifie les filtres ci-dessus pour consulter une autre période ou un autre groupe.</p>
+        </div>
+    {% endif %}
+
+</div>
+
+<style>
+/* ====== SCOPÉ UNIQUEMENT À LA PAGE ABSENCES ====== */
+.absence-management {
+    padding: 20px;
+}
+
+/* Carte de filtres */
+.absence-filters-card {
+    background: #ffffff;
+    border-radius: 12px;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.10);
+    padding: 18px 20px;
+    margin-bottom: 16px;
+}
+
+.absence-filters-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 12px;
+    align-items: end;
+}
+
+.absence-filter-group {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.absence-filter-label {
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    color: #6b7280;
+    display: flex;
+    gap: 6px;
+    align-items: center;
+}
+
+.absence-filter-label i {
+    font-size: 0.85rem;
+}
+
+.absence-input {
+    width: 100%;
+    padding: 8px 10px;
+    border-radius: 8px;
+    border: 1px solid #d1d5db;
+    font-size: 0.9rem;
+    background: #f9fafb;
+    outline: none;
+    transition: .15s;
+}
+
+.absence-input:focus {
+    border-color: #6366f1;
+    box-shadow: 0 0 0 1px rgba(99,102,241,0.3);
+    background: #ffffff;
+}
+
+.absence-filter-actions {
+    display: flex;
+    justify-content: flex-end;
+}
+
+.absence-btn-primary {
+    border: none;
+    border-radius: 999px;
+    padding: 9px 18px;
+    font-size: 0.86rem;
+    font-weight: 600;
+    background: linear-gradient(135deg,#6366f1,#ec4899);
+    color: #fff;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    box-shadow: 0 10px 24px rgba(99,102,241,0.45);
+    transition: .15s;
+}
+.absence-btn-primary:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 12px 30px rgba(99,102,241,0.6);
+}
+
+/* Résumé */
+.absence-summary {
+    font-size: 0.85rem;
+    color: #4b5563;
+    margin-bottom: 8px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+}
+.summary-separator {
+    color: #9ca3af;
+}
+
+/* Table */
+.absence-table-wrapper {
+    padding: 0;
+}
+
+.absence-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+}
+
+.absence-table thead {
+    background: #f3f4f6;
+}
+
+.absence-table th,
+.absence-table td {
+    padding: 8px 10px;
+    border-bottom: 1px solid #e5e7eb;
+    text-align: left;
+    white-space: nowrap;
+}
+
+.absence-table tbody tr:nth-child(even) {
+    background: #fafafa;
+}
+
+.absence-table tbody tr:hover {
+    background: #eef2ff;
+}
+
+/* Badges statut */
+.absence-badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.badge-absent {
+    background: #fee2e2;
+    color: #b91c1c;
+}
+
+.badge-late {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+.badge-excused {
+    background: #dbeafe;
+    color: #1d4ed8;
+}
+
+/* État vide */
+.absence-empty-state {
+    margin-top: 24px;
+    padding: 36px 20px;
+    text-align: center;
+    background: #ffffff;
+    border-radius: 12px;
+    box-shadow: 0 4px 18px rgba(15,23,42,0.08);
+}
+.absence-empty-state i {
+    font-size: 36px;
+    color: #9ca3af;
+    margin-bottom: 10px;
+}
+.absence-empty-state h3 {
+    margin: 0 0 6px;
+    color: #111827;
+}
+.absence-empty-state p {
+    margin: 0;
+    color: #6b7280;
+}
+
+/* Responsive */
+@media (max-width: 800px) {
+    .absence-table {
+        font-size: 0.8rem;
+    }
+    .absence-table th,
+    .absence-table td {
+        padding: 6px 6px;
+    }
+}
+</style>
+
+{% endblock %}

@@ -1,0 +1,139 @@
+{% load permission_tags %}
+
+<!-- Dashboard -->
+{% if user|has_permission:'dashboard.view_dashboard' %}
+<div class="nav-group" data-group="dashboard">
+    <div class="nav-group-header">
+        <svg class="group-icon" width="20" height="20" aria-hidden="true">
+            <use href="{% static 'icons/sprite.svg#dashboard' %}"></use>
+        </svg>
+        <span class="group-label">Dashboard</span>
+    </div>
+    <div class="nav-items">
+        <a href="{% url 'dashboard:index' %}" 
+           class="nav-item {% if request.resolver_match.namespace == 'dashboard' %}active{% endif %}"
+           data-nav-id="dashboard-home">
+            <svg class="nav-icon" width="18" height="18" aria-hidden="true">
+                <use href="{% static 'icons/sprite.svg#home' %}"></use>
+            </svg>
+            <span class="nav-text">Vue globale</span>
+            {% if dashboard_stats.unread %}
+            <span class="nav-badge" aria-label="{{ dashboard_stats.unread }} notifications">
+                {{ dashboard_stats.unread }}
+            </span>
+            {% endif %}
+        </a>
+    </div>
+</div>
+{% endif %}
+
+<!-- Administration -->
+{% if user|has_permission:'auth.view_user' or user|has_permission:'auth.view_group' %}
+<div class="nav-group" data-group="admin">
+    <div class="nav-group-header">
+        <svg class="group-icon" width="20" height="20" aria-hidden="true">
+            <use href="{% static 'icons/sprite.svg#shield' %}"></use>
+        </svg>
+        <span class="group-label">Administration</span>
+    </div>
+    <div class="nav-items">
+        {% if user|has_permission:'auth.view_user' %}
+        <a href="{% url 'accounts:user_list' %}" 
+           class="nav-item {% if request.resolver_match.view_name == 'accounts:user_list' %}active{% endif %}"
+           data-nav-id="users">
+            <svg class="nav-icon" width="18" height="18" aria-hidden="true">
+                <use href="{% static 'icons/sprite.svg#users' %}"></use>
+            </svg>
+            <span class="nav-text">Utilisateurs</span>
+            <span class="nav-count">{{ user_count|default:0 }}</span>
+        </a>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
+
+<!-- Pédagogie -->
+{% if user|has_permission:'core.view_niveau' or user|has_permission:'core.view_groupe' or user|has_permission:'eleves.view_eleve' %}
+<div class="nav-group" data-group="pedagogy">
+    <div class="nav-group-header">
+        <svg class="group-icon" width="20" height="20" aria-hidden="true">
+            <use href="{% static 'icons/sprite.svg#academic-cap' %}"></use>
+        </svg>
+        <span class="group-label">Pédagogie</span>
+    </div>
+    <div class="nav-items">
+        {% if user|has_permission:'core.view_niveau' %}
+        <a href="{% url 'core:niveau_list' %}" 
+           class="nav-item {% if request.resolver_match.view_name == 'core:niveau_list' %}active{% endif %}"
+           data-nav-id="niveaux">
+            <svg class="nav-icon" width="18" height="18" aria-hidden="true">
+                <use href="{% static 'icons/sprite.svg#layers' %}"></use>
+            </svg>
+            <span class="nav-text">Niveaux</span>
+            <span class="nav-count">{{ niveau_count|default:0 }}</span>
+        </a>
+        {% endif %}
+
+        {% if user|has_permission:'core.view_groupe' %}
+        <a href="{% url 'core:groupe_list' %}" 
+           class="nav-item {% if request.resolver_match.view_name == 'core:groupe_list' %}active{% endif %}"
+           data-nav-id="groupes">
+            <svg class="nav-icon" width="18" height="18" aria-hidden="true">
+                <use href="{% static 'icons/sprite.svg#user-group' %}"></use>
+            </svg>
+            <span class="nav-text">Groupes</span>
+            <span class="nav-count">{{ groupe_count|default:0 }}</span>
+        </a>
+        {% endif %}
+
+        {% if user|has_permission:'eleves.view_eleve' %}
+        <a href="{% url 'eleves:eleve_list' %}" 
+           class="nav-item {% if request.resolver_match.view_name == 'eleves:eleve_list' %}active{% endif %}"
+           data-nav-id="eleves">
+            <svg class="nav-icon" width="18" height="18" aria-hidden="true">
+                <use href="{% static 'icons/sprite.svg#graduation-cap' %}"></use>
+            </svg>
+            <span class="nav-text">Élèves</span>
+            <span class="nav-count">{{ eleve_count|default:0 }}</span>
+        </a>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
+
+<!-- Finance -->
+{% if user|has_permission:'finance.view_paiement' or user|has_permission:'inscriptions.view_inscription' %}
+<div class="nav-group" data-group="finance">
+    <div class="nav-group-header">
+        <svg class="group-icon" width="20" height="20" aria-hidden="true">
+            <use href="{% static 'icons/sprite.svg#currency-dollar' %}"></use>
+        </svg>
+        <span class="group-label">Finance</span>
+    </div>
+    <div class="nav-items">
+        {% if user|has_permission:'inscriptions.view_inscription' %}
+        <a href="{% url 'inscriptions:inscription_list' %}" 
+           class="nav-item {% if request.resolver_match.view_name == 'inscriptions:inscription_list' %}active{% endif %}"
+           data-nav-id="inscriptions">
+            <svg class="nav-icon" width="18" height="18" aria-hidden="true">
+                <use href="{% static 'icons/sprite.svg#document-text' %}"></use>
+            </svg>
+            <span class="nav-text">Inscriptions</span>
+            <span class="nav-count">{{ inscription_count|default:0 }}</span>
+        </a>
+        {% endif %}
+
+        {% if user|has_permission:'finance.view_paiement' %}
+        <a href="{% url 'finance:paiement_list' %}" 
+           class="nav-item {% if request.resolver_match.view_name == 'finance:paiement_list' %}active{% endif %}"
+           data-nav-id="paiements">
+            <svg class="nav-icon" width="18" height="18" aria-hidden="true">
+                <use href="{% static 'icons/sprite.svg#credit-card' %}"></use>
+            </svg>
+            <span class="nav-text">Paiements</span>
+            <span class="nav-count">{{ paiement_count|default:0 }}</span>
+        </a>
+        {% endif %}
+    </div>
+</div>
+{% endif %}

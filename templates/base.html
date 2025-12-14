@@ -1,0 +1,344 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}AZ Administration{% endblock %}</title>
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet"
+          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Police Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap"
+          rel="stylesheet">
+
+    <!-- CSS principal -->
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    <link rel="stylesheet" href="{% static 'css/inscriptions.css' %}">
+
+    <!-- JS global -->
+    <script src="{% static 'js/app.js' %}" defer></script>
+
+    <!-- Favicon -->
+    <link rel="icon" type="image/x-icon" href="{% static 'img/favicon.ico' %}">
+</head>
+
+<body class="az">
+
+<div class="dashboard-container">
+    <div class="az-overlay" id="azOverlay"></div>
+
+    <!-- ╔════════ SIDEBAR ════════╗ -->
+    <aside class="modern-sidebar" id="sidebar">
+        <!-- Logo / Brand -->
+        <div class="sidebar-header-centered">
+            <div class="brand-left">
+                <div class="sidebar-logo-wrapper">
+                    <img src="{% static 'img/logo_AZ.png' %}" alt="Logo AZ" class="sidebar-logo-img">
+                </div>
+
+                <div class="sidebar-brand-text">
+                    <span class="brand-name">AZ GROUPS</span>
+                    <span class="brand-role">Administration</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Navigation -->
+        <nav class="sidebar-nav" role="navigation">
+
+            <!-- SECTION ADMIN -->
+            <div class="nav-section">
+                <span class="section-label">ADMINISTRATION</span>
+
+                {% if perms.dashboard.view_dashboard %}
+                <a href="{% url 'dashboard:index' %}"
+                   class="nav-item {% if request.resolver_match.namespace == 'dashboard' %}active{% endif %}">
+                    <div class="nav-icon"><i class="fas fa-chart-line"></i></div>
+                    <span class="nav-text">Dashboard</span>
+                    <span class="nav-badge">●</span>
+                </a>
+                {% endif %}
+
+                {% if perms.auth.view_user %}
+                <a href="{% url 'core:liste_utilisateurs' %}"
+                   class="nav-item {% if request.resolver_match.url_name == 'liste_utilisateurs' %}active{% endif %}">
+                    <div class="nav-icon"><i class="fas fa-user-gear"></i></div>
+                    <span class="nav-text">Utilisateurs</span>
+                    <span class="nav-badge">●</span>
+                </a>
+                {% endif %}
+            </div>
+
+            <!-- SECTION GESTION -->
+            <div class="nav-section">
+                <span class="section-label">GESTION PÉDAGOGIQUE</span>
+
+                {% if perms.core.view_niveau %}
+                <a href="{% url 'core:liste_niveaux' %}"
+                   class="nav-item {% if request.resolver_match.url_name == 'liste_niveaux' %}active{% endif %}">
+                    <div class="nav-icon"><i class="fas fa-layer-group"></i></div>
+                    <span class="nav-text">Niveaux</span>
+                    <span class="nav-badge">●</span>
+                </a>
+                {% endif %}
+
+                {% if perms.core.view_groupe %}
+                <a href="{% url 'core:liste_groupes' %}"
+                   class="nav-item {% if request.resolver_match.url_name == 'liste_groupes' %}active{% endif %}">
+                    <div class="nav-icon"><i class="fas fa-users"></i></div>
+                    <span class="nav-text">Groupes</span>
+                    <span class="nav-badge">●</span>
+                </a>
+                {% endif %}
+
+                {% if perms.eleves.view_eleve %}
+                <a href="{% url 'eleves:liste_eleves' %}"
+                   class="nav-item {% if request.resolver_match.namespace == 'eleves' %}active{% endif %}">
+                    <div class="nav-icon"><i class="fas fa-graduation-cap"></i></div>
+                    <span class="nav-text">Élèves</span>
+                    <span class="nav-badge">●</span>
+                </a>
+                {% endif %}
+
+                {% if perms.absences.view_presence %}
+                <a href="{% url 'absences:marquer_presence' %}"
+                   class="nav-item {% if request.resolver_match.namespace == 'absences' %}active{% endif %}">
+                    <div class="nav-icon"><i class="fas fa-calendar-times"></i></div>
+                    <span class="nav-text">Absences</span>
+                    <span class="nav-badge">●</span>
+                </a>
+                {% endif %}
+
+                {% if perms.parents.view_parent %}
+                <a href="{% url 'parents:liste_parents' %}"
+                   class="nav-item {% if request.resolver_match.namespace == 'parents' %}active{% endif %}">
+                    <div class="nav-icon"><i class="fas fa-user-friends"></i></div>
+                    <span class="nav-text">Parents</span>
+                    <span class="nav-badge">●</span>
+                </a>
+                {% endif %}
+
+            </div>
+
+            <!-- SECTION FINANCE & PERSONNEL -->
+            <div class="nav-section">
+                <span class="section-label">FINANCE & PERSONNEL</span>
+
+                {% if perms.inscriptions.view_inscription %}
+                <a href="{% url 'inscriptions:liste_inscriptions' %}"
+                   class="nav-item {% if request.resolver_match.namespace == 'inscriptions' %}active{% endif %}">
+                    <div class="nav-icon"><i class="fas fa-file-signature"></i></div>
+                    <span class="nav-text">Inscriptions</span>
+                    <span class="nav-badge">●</span>
+                </a>
+                {% endif %}
+
+                {% if perms.paiements.view_paiement %}
+                <a href="{% url 'paiements:liste_paiements' %}"
+                   class="nav-item {% if request.resolver_match.namespace == 'paiements' %}active{% endif %}">
+                    <div class="nav-icon"><i class="fas fa-credit-card"></i></div>
+                    <span class="nav-text">Paiements</span>
+                    <span class="nav-badge">●</span>
+                </a>
+                {% endif %}
+
+                {% if perms.enseignants.view_enseignant %}
+                <a href="{% url 'enseignants:liste_enseignants' %}"
+                   class="nav-item {% if request.resolver_match.namespace == 'enseignants' %}active{% endif %}">
+                    <div class="nav-icon"><i class="fas fa-chalkboard-teacher"></i></div>
+                    <span class="nav-text">Enseignants</span>
+                    <span class="nav-badge">●</span>
+                </a>
+                {% endif %}
+            </div>
+
+        </nav>
+
+        <!-- Logout (sidebar) -->
+        <div class="sidebar-footer">
+            <form method="post" action="{% url 'logout' %}" class="logout-form">
+                {% csrf_token %}
+                <button type="submit" class="logout-btn">
+                    <div class="logout-icon">
+                        <i class="fas fa-power-off"></i>
+                    </div>
+                    <span>Déconnexion</span>
+                </button>
+            </form>
+            <div class="version">v2.1.0</div>
+        </div>
+    </aside>
+
+    <!-- ╔════════ MAIN CONTENT ════════╗ -->
+    <main class="modern-content" role="main">
+
+        <!-- Top navbar -->
+        <header class="top-navbar">
+            <div class="navbar-left">
+                <h2 class="page-title">
+                    {% block page_title %}Tableau de bord{% endblock %}
+                </h2>
+                <div class="breadcrumb">
+                    <span>AZ Admin</span>
+                    <i class="fas fa-chevron-right"></i>
+                    <span class="current-page">
+                        {% block current_page %}Accueil{% endblock %}
+                    </span>
+                </div>
+            </div>
+
+            <div class="navbar-right">
+
+                <!-- ✅ Clickable user menu -->
+                <div class="user-avatar-wrapper" id="userMenuWrapper">
+                    <button class="user-avatar-btn" type="button" id="userMenuToggle" aria-expanded="false">
+                        <div class="avatar-ring">
+                            <div class="avatar-inner">
+                                <i class="fas fa-user"></i>
+                            </div>
+                        </div>
+                    </button>
+
+                    <div class="user-dropdown" id="userMenu">
+                        <div class="user-dropdown-header">
+                            <span class="user-dropdown-name">
+                                {{ request.user.get_full_name|default:request.user.username }}
+                            </span>
+                            <span class="user-dropdown-role">
+                                {% if request.user.is_superuser %}Super admin{% else %}Administrateur{% endif %}
+                            </span>
+                        </div>
+
+                        <div class="user-dropdown-body">
+                            {% if request.user.email %}
+                                <span class="user-dropdown-email">{{ request.user.email }}</span>
+                            {% endif %}
+                        </div>
+
+                        <div style="height:1px;background:#e5e7eb;margin:10px 0;"></div>
+
+                        <!-- ✅ Logout inside dropdown -->
+                        <form method="post" action="{% url 'logout' %}">
+                            {% csrf_token %}
+                            <button type="submit" class="logout-btn" style="margin-top:0;">
+                                <div class="logout-icon">
+                                    <i class="fas fa-sign-out-alt"></i>
+                                </div>
+                                <span>Déconnexion</span>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+            </div>
+        </header>
+
+        <!-- Zone de contenu -->
+        <div class="content-wrapper">
+
+            {% if messages %}
+            <div class="messages-container">
+                {% for message in messages %}
+                <div class="alert alert-{{ message.tags }}">
+                    <i class="fas fa-{% if message.tags == 'success' %}check-circle{% elif message.tags == 'error' %}exclamation-circle{% else %}info-circle{% endif %}"></i>
+                    <span>{{ message }}</span>
+                    <button class="close-alert" type="button">&times;</button>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            <div class="content-card">
+                {% block content %}{% endblock %}
+            </div>
+
+            <footer class="main-footer">
+                <div class="footer-content">
+                    <span>© 2024 AZ GROUPS - Tous droits réservés</span>
+                    <div class="footer-links">
+                        <a href="#"><i class="fas fa-question-circle"></i> Aide</a>
+                        <a href="#"><i class="fas fa-shield-alt"></i> Confidentialité</a>
+                        <a href="#"><i class="fas fa-file-contract"></i> Conditions</a>
+                    </div>
+                </div>
+            </footer>
+        </div>
+    </main>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  // Sidebar (your existing system)
+  const sidebar = document.getElementById("sidebar");
+  const toggle = document.getElementById("sidebarToggle");
+  const overlay = document.getElementById("azOverlay");
+
+  function openSidebar(){
+    sidebar.classList.add("open");
+    overlay.classList.add("show");
+    document.body.classList.add("no-scroll");
+    toggle?.setAttribute("aria-expanded", "true");
+  }
+
+  function closeSidebar(){
+    sidebar.classList.remove("open");
+    overlay.classList.remove("show");
+    document.body.classList.remove("no-scroll");
+    toggle?.setAttribute("aria-expanded", "false");
+  }
+
+  toggle?.addEventListener("click", (e) => {
+    e.preventDefault();
+    if(sidebar.classList.contains("open")) closeSidebar();
+    else openSidebar();
+  });
+
+  overlay?.addEventListener("click", closeSidebar);
+
+  window.addEventListener("keydown", (e) => {
+    if(e.key === "Escape") closeSidebar();
+  });
+
+  window.addEventListener("resize", () => {
+    if(window.innerWidth > 1024) closeSidebar();
+  });
+
+  // ✅ User dropdown menu (clickable avatar)
+  const userWrapper = document.getElementById("userMenuWrapper");
+  const userToggle  = document.getElementById("userMenuToggle");
+  const userMenu    = document.getElementById("userMenu");
+
+  if (userWrapper && userToggle && userMenu) {
+    const openMenu = () => {
+      userMenu.classList.add("open");
+      userToggle.setAttribute("aria-expanded", "true");
+    };
+
+    const closeMenu = () => {
+      userMenu.classList.remove("open");
+      userToggle.setAttribute("aria-expanded", "false");
+    };
+
+    userToggle.addEventListener("click", (e) => {
+      e.stopPropagation();
+      userMenu.classList.toggle("open");
+      userToggle.setAttribute("aria-expanded", userMenu.classList.contains("open") ? "true" : "false");
+    });
+
+    document.addEventListener("click", (e) => {
+      if (!userWrapper.contains(e.target)) closeMenu();
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closeMenu();
+    });
+  }
+});
+</script>
+{% block extra_js %}{% endblock %}
+
+</body>
+</html>

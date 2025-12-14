@@ -1,0 +1,76 @@
+{% extends 'base.html' %}
+
+{% block title %}Inscription - AZ{% endblock %}
+
+{% block content %}
+<h1>{% if object %}Modifier{% else %}Nouvelle inscription{% endif %}</h1>
+
+<div class="card">
+    <form method="post">
+        {% csrf_token %}
+
+        <h2 style="font-size:1rem;margin-top:0;">Informations élève</h2>
+
+        {% if object %}
+            <!-- 🔹 CAS MODIFICATION : on affiche juste les infos de l'élève -->
+            <p>Nom : <strong>{{ object.eleve.nom }}</strong></p>
+            <p>Prénom : <strong>{{ object.eleve.prenom }}</strong></p>
+        {% else %}
+            <!-- 🔹 CAS CRÉATION : on saisit nom / prénom -->
+            <div class="form-grid">
+                <p>
+                    <label for="id_eleve_nom">Nom :</label>
+                    {{ form.eleve_nom }}
+                </p>
+                <p>
+                    <label for="id_eleve_prenom">Prénom :</label>
+                    {{ form.eleve_prenom }}
+                </p>
+            </div>
+        {% endif %}
+
+        <h2 style="font-size:1rem;margin-top:1rem;">Informations d'inscription</h2>
+        <div class="form-grid">
+            <p>
+                <label>Groupe :</label>
+                {{ form.groupe }}
+            </p>
+            <p>
+                <label>Année scolaire :</label>
+                {{ form.annee_scolaire }}
+            </p>
+            <p>
+                <label>Niveau demandé :</label>
+                {{ form.niveau_demande }}
+            </p>
+            <p>
+                <label>Dernier établissement :</label>
+                {{ form.dernier_etablissement }}
+            </p>
+            <p>
+                <label>Nom et prénom du tuteur :</label>
+                {{ form.tuteur_nom_prenom }}
+            </p>
+            <p>
+                <label>Téléphone contact :</label>
+                {{ form.telephone_contact }}
+            </p>
+            <p style="grid-column:1 / -1;">
+                <label>Description :</label>
+                {{ form.description }}
+            </p>
+            <p>
+                <label>Statut :</label>
+                {{ form.statut }}
+            </p>
+            <p>
+                <label>Frais scolarité :</label>
+                {{ form.frais_scolarite }}
+            </p>
+        </div>
+
+        <button type="submit" class="btn-primary">Enregistrer</button>
+        <a href="{% url 'inscriptions:liste_inscriptions' %}" class="btn-secondary">Annuler</a>
+    </form>
+</div>
+{% endblock %}

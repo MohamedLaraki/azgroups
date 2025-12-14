@@ -1,0 +1,91 @@
+{% extends 'base.html' %}
+
+{% block title %}Groupes - AZ{% endblock %}
+
+{% block content %}
+<h1>Groupes</h1>
+
+<div class="toolbar-inscriptions">
+
+    <form method="get" class="filter-bar">
+        <div class="filter-main filter-main-triple">
+
+            <div class="filter-field">
+                <span class="filter-label">Recherche</span>
+                <input type="text"
+                       name="q"
+                       placeholder="Rechercher groupe ou niveau..."
+                       value="{{ q|default:'' }}">
+            </div>
+
+            <div class="filter-field">
+                <span class="filter-label">Niveau</span>
+                <select name="niveau">
+                    <option value="">Tous les niveaux</option>
+                    {% for n in niveaux %}
+                        <option value="{{ n.id }}"
+                                {% if n.id|stringformat:"s" == niveau_selected %}selected{% endif %}>
+                            {{ n.nom }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="filter-field">
+                <span class="filter-label">Année</span>
+                <select name="annee">
+                    <option value="">Toutes les années</option>
+                    {% for a in annees %}
+                        <option value="{{ a.id }}"
+                                {% if a.id|stringformat:"s" == annee_selected %}selected{% endif %}>
+                            {{ a }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+        </div>
+
+        <div class="filter-actions">
+            <button type="submit" class="btn-filter">
+                🔍 Filtrer
+            </button>
+        </div>
+    </form>
+
+    <div class="export-group">
+        <a href="{% url 'core:ajouter_groupe' %}" class="btn-primary">
+            + Ajouter un groupe
+        </a>
+    </div>
+</div>
+
+
+<div class="card">
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Nom du groupe</th>
+                <th>Niveau</th>
+                <th>Année scolaire</th>
+                <th style="width:140px;">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for groupe in groupes %}
+            <tr>
+                <td>{{ groupe.nom }}</td>
+                <td>{{ groupe.niveau.nom }}</td>
+                <td>{{ groupe.annee_scolaire }}</td>
+                <td class="actions">
+                <a href="{% url 'core:modifier_groupe' groupe.pk %}" class="btn-sm btn-edit">Modifier</a>
+                <a href="{% url 'core:supprimer_groupe' groupe.pk %}" class="btn-sm btn-delete">Supprimer</a>
+            </td>
+            </tr>
+        {% empty %}
+            <tr><td colspan="4">Aucun groupe.</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

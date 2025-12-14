@@ -1,0 +1,86 @@
+{% extends 'base.html' %}
+
+{% block title %}Dossier élève - {{ eleve }}{% endblock %}
+
+{% block content %}
+<h1>Dossier de {{ eleve.prenom }} {{ eleve.nom }}</h1>
+
+<div class="card" style="margin-bottom:1.5rem;">
+    <h2 style="font-size:1rem;margin-top:0;">Informations élève</h2>
+    <p><strong>Groupe actuel :</strong> {{ eleve.groupe }}</p>
+    <p><strong>Date de naissance :</strong> {{ eleve.date_naissance|default:"-" }}</p>
+    <p><strong>Adresse :</strong> {{ eleve.adresse|default:"-" }}</p>
+    <p><strong>Téléphone :</strong> {{ eleve.telephone|default:"-" }}</p>
+    <p><strong>Actif :</strong> {{ eleve.actif|yesno:"Oui,Non" }}</p>
+</div>
+
+<div class="cards-2cols">
+    <div class="card">
+        <div class="card-header">
+            <h2>Inscriptions</h2>
+        </div>
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Année</th>
+                    <th>Groupe</th>
+                    <th>Niveau demandé</th>
+                    <th>Statut</th>
+                    <th>Frais</th>
+                    <th>Payé</th>
+                    <th>Reste</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for ins in inscriptions %}
+                <tr>
+                    <td>{{ ins.annee_scolaire }}</td>
+                    <td>{{ ins.groupe }}</td>
+                    <td>{{ ins.niveau_demande|default:"-" }}</td>
+                    <td>{{ ins.get_statut_display }}</td>
+                    <td>{{ ins.frais_scolarite }} MAD</td>
+                    <td>{{ ins.montant_paye }} MAD</td>
+                    <td>{{ ins.reste_a_payer }} MAD</td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="7">Aucune inscription.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <h2>Tous les paiements</h2>
+        </div>
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Année</th>
+                    <th>Groupe</th>
+                    <th>Date</th>
+                    <th>Montant</th>
+                    <th>Mode</th>
+                    <th>Type</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for ins, p in paiements %}
+                <tr>
+                    <td>{{ ins.annee_scolaire }}</td>
+                    <td>{{ ins.groupe }}</td>
+                    <td>{{ p.date_paiement }}</td>
+                    <td>{{ p.montant }} MAD</td>
+                    <td>{{ p.get_mode_paiement_display }}</td>
+                    <td>{{ p.get_type_paiement_display }}</td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="6">Aucun paiement enregistré.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<a href="{% url 'eleves:liste_eleves' %}" class="btn-secondary" style="margin-top:1rem;">← Retour à la liste</a>
+{% endblock %}

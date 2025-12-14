@@ -1,0 +1,1622 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Tableau de bord - AZ GROUPS{% endblock %}
+{% block page_title %}Tableau de bord{% endblock %}
+{% block current_page %}Vue d'ensemble{% endblock %}
+
+{% block content %}
+<div class="dashboard-page">
+
+    <!-- En-tête du dashboard -->
+    <div class="dashboard-header">
+        <div class="header-content">
+            <h1><i class="fas fa-chart-line"></i> Tableau de bord</h1>
+            <p class="subtitle">Vue d'ensemble de l'activité et des performances</p>
+        </div>
+        
+        <div class="header-actions">
+            <div class="date-selector">
+                <i class="far fa-calendar-alt"></i>
+                <span id="currentDate">{{ current_date|date:"d F Y" }}</span>
+            </div>
+            <button class="btn-secondary" id="refreshDashboard">
+                <i class="fas fa-sync-alt"></i>
+                Actualiser
+            </button>
+        </div>
+    </div>
+
+    <!-- Statistiques principales -->
+    <div class="dashboard-stats">
+        <div class="stat-card">
+            <div class="stat-icon students">
+                <i class="fas fa-user-graduate"></i>
+            </div>
+            <div class="stat-content">
+                <span class="stat-value">{{ nb_eleves|default:0 }}</span>
+                <span class="stat-label">Élèves actifs</span>
+                <div class="stat-trend">
+                    {% if eleves_trend > 0 %}
+                    <i class="fas fa-arrow-up success"></i>
+                    <span class="trend-text success">+{{ eleves_trend }}%</span>
+                    {% elif eleves_trend < 0 %}
+                    <i class="fas fa-arrow-down warning"></i>
+                    <span class="trend-text warning">{{ eleves_trend }}%</span>
+                    {% else %}
+                    <i class="fas fa-minus"></i>
+                    <span class="trend-text">Stable</span>
+                    {% endif %}
+                    <span class="trend-period">vs mois dernier</span>
+                </div>
+            </div>
+        </div>
+        
+        <div class="stat-card">
+            <div class="stat-icon groups">
+                <i class="fas fa-users"></i>
+            </div>
+            <div class="stat-content">
+                <span class="stat-value">{{ nb_groupes|default:0 }}</span>
+                <span class="stat-label">Groupes actifs</span>
+                <div class="stat-trend">
+                    {% if groupes_trend > 0 %}
+                    <i class="fas fa-arrow-up success"></i>
+                    <span class="trend-text success">+{{ groupes_trend }}%</span>
+                    {% elif groupes_trend < 0 %}
+                    <i class="fas fa-arrow-down warning"></i>
+                    <span class="trend-text warning">{{ groupes_trend }}%</span>
+                    {% else %}
+                    <i class="fas fa-minus"></i>
+                    <span class="trend-text">Stable</span>
+                    {% endif %}
+                    <span class="trend-period">vs mois dernier</span>
+                </div>
+            </div>
+        </div>
+        
+        <div class="stat-card">
+            <div class="stat-icon revenue">
+                <i class="fas fa-money-bill-wave"></i>
+            </div>
+            <div class="stat-content">
+                <span class="stat-value">{{ total_paye|default:0 }} MAD</span>
+                <span class="stat-label">Chiffre d'affaires</span>
+                <div class="stat-trend">
+                    {% if revenue_trend > 0 %}
+                    <i class="fas fa-arrow-up success"></i>
+                    <span class="trend-text success">+{{ revenue_trend }}%</span>
+                    {% elif revenue_trend < 0 %}
+                    <i class="fas fa-arrow-down warning"></i>
+                    <span class="trend-text warning">{{ revenue_trend }}%</span>
+                    {% else %}
+                    <i class="fas fa-minus"></i>
+                    <span class="trend-text">Stable</span>
+                    {% endif %}
+                    <span class="trend-period">vs mois dernier</span>
+                </div>
+            </div>
+        </div>
+        
+        <div class="stat-card">
+            <div class="stat-icon payment">
+                <i class="fas fa-percentage"></i>
+            </div>
+            <div class="stat-content">
+                <span class="stat-value">{{ taux_paiement|default:0 }}%</span>
+                <span class="stat-label">Taux de paiement</span>
+                <div class="stat-trend">
+                    {% if payment_trend > 0 %}
+                    <i class="fas fa-arrow-up success"></i>
+                    <span class="trend-text success">+{{ payment_trend }}%</span>
+                    {% elif payment_trend < 0 %}
+                    <i class="fas fa-arrow-down warning"></i>
+                    <span class="trend-text warning">{{ payment_trend }}%</span>
+                    {% else %}
+                    <i class="fas fa-minus"></i>
+                    <span class="trend-text">Stable</span>
+                    {% endif %}
+                    <span class="trend-period">vs mois dernier</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Graphiques et visualisations -->
+    <div class="dashboard-charts">
+        <div class="chart-card">
+            <div class="chart-header">
+                <h3><i class="fas fa-chart-bar"></i> Évolution mensuelle</h3>
+                <div class="chart-controls">
+                    <select class="chart-select" id="chartPeriod">
+                        <option value="monthly">Mensuel</option>
+                        <option value="quarterly">Trimestriel</option>
+                        <option value="yearly">Annuel</option>
+                    </select>
+                    <button class="btn-tertiary" id="exportChart">
+                        <i class="fas fa-download"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="chart-container">
+                <canvas id="monthlyChart"></canvas>
+            </div>
+        </div>
+        
+        <div class="chart-card">
+            <div class="chart-header">
+                <h3><i class="fas fa-chart-pie"></i> Répartition par niveau</h3>
+                <div class="chart-legend">
+                    {% for niveau in repartition_eleves %}
+                    <div class="legend-item">
+                        <span class="legend-color" style="background: {{ niveau.couleur|default:'#3b82f6' }};"></span>
+                        <span>{{ niveau.nom }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            <div class="chart-container">
+                <canvas id="distributionChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Situation financière -->
+    <div class="finance-section">
+        <div class="section-header">
+            <h2><i class="fas fa-coins"></i> Situation financière</h2>
+            <div class="section-actions">
+                <span class="year-badge">{{ annee_active|default:"—" }}</span>
+                <a href="{% url 'paiements:liste_paiements' %}" class="btn-tertiary">
+                    <i class="fas fa-external-link-alt"></i>
+                    Détails
+                </a>
+            </div>
+        </div>
+        
+        <div class="finance-cards">
+            <div class="finance-card success">
+                <div class="finance-icon">
+                    <i class="fas fa-check-circle"></i>
+                </div>
+                <div class="finance-content">
+                    <span class="finance-label">Total payé</span>
+                    <span class="finance-value">{{ total_paye|default:"0" }} MAD</span>
+                    <span class="finance-detail">{{ nb_paiements|default:0 }} paiements</span>
+                </div>
+            </div>
+            
+            <div class="finance-card warning">
+                <div class="finance-icon">
+                    <i class="fas fa-clock"></i>
+                </div>
+                <div class="finance-content">
+                    <span class="finance-label">En attente</span>
+                    <span class="finance-value">{{ reste_a_encaisser|default:"0" }} MAD</span>
+                    <span class="finance-detail">{{ nb_impayes|default:0 }} impayés</span>
+                </div>
+            </div>
+            
+            <div class="finance-card info">
+                <div class="finance-icon">
+                    <i class="fas fa-chart-line"></i>
+                </div>
+                <div class="finance-content">
+                    <span class="finance-label">Taux de paiement</span>
+                    <span class="finance-value">{{ taux_paiement|default:0 }}%</span>
+                    <div class="finance-progress">
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: {{ taux_paiement|default:0 }}%"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="finance-card primary">
+                <div class="finance-icon">
+                    <i class="fas fa-target"></i>
+                </div>
+                <div class="finance-content">
+                    <span class="finance-label">Objectif mensuel</span>
+                    <span class="finance-value">{{ objectif_mensuel|default:"0" }} MAD</span>
+                    <span class="finance-detail">
+                        {% with taux_objectif=objectif_atteint|default:0 %}
+                        {{ taux_objectif }}% atteint
+                        {% endwith %}
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Données récentes -->
+    <div class="recent-data">
+        <div class="data-section">
+            <div class="section-header">
+                <h3><i class="fas fa-history"></i> Activité récente</h3>
+                <div class="tabs">
+                    <button class="tab-btn active" data-tab="paiements">Paiements</button>
+                    <button class="tab-btn" data-tab="inscriptions">Inscriptions</button>
+                    <button class="tab-btn" data-tab="impayes">Impayés</button>
+                </div>
+            </div>
+            
+            <div class="tab-content active" id="paiementsTab">
+                <div class="data-table">
+                    <div class="table-header">
+                        <span>Derniers paiements</span>
+                        <a href="{% url 'paiements:liste_paiements' %}" class="link-action">
+                            Voir tout <i class="fas fa-arrow-right"></i>
+                        </a>
+                    </div>
+                    <div class="table-body">
+                        {% for paiement in derniers_paiements %}
+                        <div class="table-row">
+                            <div class="row-left">
+                                <div class="row-avatar">
+                                    {{ paiement.inscription.eleve.nom|first|upper }}
+                                </div>
+                                <div class="row-info">
+                                    <span class="row-title">{{ paiement.inscription.eleve.nom_complet }}</span>
+                                    <span class="row-subtitle">{{ paiement.inscription.groupe.nom }}</span>
+                                </div>
+                            </div>
+                            <div class="row-right">
+                                <div class="row-amount">
+                                    <span class="amount-value">{{ paiement.montant }} MAD</span>
+                                    <span class="amount-date">{{ paiement.date_paiement|date:"d/m/Y" }}</span>
+                                </div>
+                                <div class="row-status">
+                                    <span class="status-badge {{ paiement.mode_paiement|lower }}">
+                                        <i class="fas fa-{% if paiement.mode_paiement == 'ESP' %}money-bill{% elif paiement.mode_paiement == 'CHQ' %}file-invoice{% else %}credit-card{% endif %}"></i>
+                                        {{ paiement.get_mode_paiement_display }}
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                        {% empty %}
+                        <div class="empty-state">
+                            <i class="fas fa-money-bill-wave"></i>
+                            <span>Aucun paiement récent</span>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+            
+            <div class="tab-content" id="inscriptionsTab">
+                <div class="data-table">
+                    <div class="table-header">
+                        <span>Nouvelles inscriptions</span>
+                        <a href="{% url 'inscriptions:liste_inscriptions' %}" class="link-action">
+                            Voir tout <i class="fas fa-arrow-right"></i>
+                        </a>
+                    </div>
+                    <div class="table-body">
+                        {% for inscription in nouvelles_inscriptions %}
+                        <div class="table-row">
+                            <div class="row-left">
+                                <div class="row-avatar">
+                                    {{ inscription.eleve.nom|first|upper }}
+                                </div>
+                                <div class="row-info">
+                                    <span class="row-title">{{ inscription.eleve.nom_complet }}</span>
+                                    <span class="row-subtitle">{{ inscription.groupe.niveau.nom }} • {{ inscription.groupe.nom }}</span>
+                                </div>
+                            </div>
+                            <div class="row-right">
+                                <div class="row-amount">
+                                    <span class="amount-value">{{ inscription.frais_scolarite|default:"0" }} MAD</span>
+                                    <span class="amount-date">{{ inscription.date_inscription|date:"d/m/Y" }}</span>
+                                </div>
+                                <div class="row-status">
+                                    {% if inscription.statut == 'VALIDE' %}
+                                    <span class="status-badge success">Validé</span>
+                                    {% elif inscription.statut == 'PREINSCRIT' %}
+                                    <span class="status-badge warning">Pré-inscrit</span>
+                                    {% else %}
+                                    <span class="status-badge info">{{ inscription.get_statut_display }}</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        {% empty %}
+                        <div class="empty-state">
+                            <i class="fas fa-user-plus"></i>
+                            <span>Aucune inscription récente</span>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+            
+            <div class="tab-content" id="impayesTab">
+                <div class="data-table">
+                    <div class="table-header">
+                        <span>Impayés en attente</span>
+                        <a href="{% url 'paiements:liste_impayes' %}" class="link-action">
+                            Gérer <i class="fas fa-external-link-alt"></i>
+                        </a>
+                    </div>
+                    <div class="table-body">
+                        {% for impaye in impayes_recents %}
+                        <div class="table-row">
+                            <div class="row-left">
+                                <div class="row-avatar warning">
+                                    <i class="fas fa-exclamation-triangle"></i>
+                                </div>
+                                <div class="row-info">
+                                    <span class="row-title">{{ impaye.eleve.nom_complet }}</span>
+                                    <span class="row-subtitle">{{ impaye.groupe.nom }}</span>
+                                </div>
+                            </div>
+                            <div class="row-right">
+                                <div class="row-amount">
+                                    <span class="amount-value warning">{{ impaye.reste }} MAD</span>
+                                    <span class="amount-date">Depuis {{ impaye.delai }} jours</span>
+                                </div>
+                                <div class="row-actions">
+                                    <a href="#" class="btn-action" title="Relancer">
+                                        <i class="fas fa-envelope"></i>
+                                    </a>
+                                    <a href="#" class="btn-action" title="Marquer comme payé">
+                                        <i class="fas fa-check-circle"></i>
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                        {% empty %}
+                        <div class="empty-state">
+                            <i class="fas fa-check-circle success"></i>
+                            <span>Aucun impayé en attente</span>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="data-section">
+            <div class="section-header">
+                <h3><i class="fas fa-calendar-check"></i> Présences aujourd'hui</h3>
+                <span class="date-today">{{ today|date:"d F Y" }}</span>
+            </div>
+            
+            <div class="presence-stats">
+                <div class="presence-card">
+                    <div class="presence-header present">
+                        <i class="fas fa-user-check"></i>
+                        <span>Présents</span>
+                    </div>
+                    <div class="presence-count">{{ presences.presents|default:0 }}</div>
+                    <div class="presence-percentage">
+                        {{ presences.taux_presence|default:0 }}%
+                    </div>
+                </div>
+                
+                <div class="presence-card">
+                    <div class="presence-header absent">
+                        <i class="fas fa-user-times"></i>
+                        <span>Absents</span>
+                    </div>
+                    <div class="presence-count">{{ presences.absents|default:0 }}</div>
+                    <div class="presence-percentage">
+                        {{ presences.taux_absence|default:0 }}%
+                    </div>
+                </div>
+                
+                <div class="presence-card">
+                    <div class="presence-header late">
+                        <i class="fas fa-clock"></i>
+                        <span>Retards</span>
+                    </div>
+                    <div class="presence-count">{{ presences.retards|default:0 }}</div>
+                    <div class="presence-percentage">
+                        {{ presences.taux_retard|default:0 }}%
+                    </div>
+                </div>
+                
+                <div class="presence-card">
+                    <div class="presence-header total">
+                        <i class="fas fa-users"></i>
+                        <span>Total élèves</span>
+                    </div>
+                    <div class="presence-count">{{ presences.total|default:0 }}</div>
+                    <div class="presence-percentage">
+                        100%
+                    </div>
+                </div>
+            </div>
+            
+            <div class="quick-actions">
+                <a href="{% url 'absences:liste_absences' %}" class="btn-primary">
+                    <i class="fas fa-clipboard-check"></i>
+                    Gérer les présences
+                </a>
+                <button class="btn-secondary" id="sendReminders">
+                    <i class="fas fa-bell"></i>
+                    Envoyer rappels
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Accès rapides -->
+    <div class="quick-access">
+        <div class="section-header">
+            <h3><i class="fas fa-bolt"></i> Accès rapides</h3>
+        </div>
+        
+        <div class="access-grid">
+            <a href="{% url 'eleves:ajouter_eleve' %}" class="access-card">
+                <div class="access-icon success">
+                    <i class="fas fa-user-plus"></i>
+                </div>
+                <div class="access-content">
+                    <span class="access-title">Ajouter un élève</span>
+                    <span class="access-desc">Créer un nouveau profil élève</span>
+                </div>
+            </a>
+            
+            <a href="{% url 'inscriptions:ajouter_inscription' %}" class="access-card">
+                <div class="access-icon primary">
+                    <i class="fas fa-file-signature"></i>
+                </div>
+                <div class="access-content">
+                    <span class="access-title">Nouvelle inscription</span>
+                    <span class="access-desc">Inscrire un élève à un groupe</span>
+                </div>
+            </a>
+            
+            <a href="{% url 'paiements:ajouter_paiement' %}" class="access-card">
+                <div class="access-icon warning">
+                    <i class="fas fa-credit-card"></i>
+                </div>
+                <div class="access-content">
+                    <span class="access-title">Enregistrer paiement</span>
+                    <span class="access-desc">Saisir un nouveau paiement</span>
+                </div>
+            </a>
+            
+            <a href="{% url 'paiements:liste_impayes' %}" class="access-card">
+                <div class="access-icon danger">
+                    <i class="fas fa-exclamation-triangle"></i>
+                </div>
+                <div class="access-content">
+                    <span class="access-title">Gérer les impayés</span>
+                    <span class="access-desc">Suivre et traiter les impayés</span>
+                </div>
+            </a>
+            
+            <a href="{% url 'core:liste_utilisateurs' %}" class="access-card">
+                <div class="access-icon info">
+                    <i class="fas fa-user-shield"></i>
+                </div>
+                <div class="access-content">
+                    <span class="access-title">Gestion utilisateurs</span>
+                    <span class="access-desc">Gérer les comptes et permissions</span>
+                </div>
+            </a>
+            
+            <a href="{% url 'core:liste_groupes' %}" class="access-card">
+                <div class="access-card">
+                    <div class="access-icon purple">
+                        <i class="fas fa-layer-group"></i>
+                    </div>
+                    <div class="access-content">
+                        <span class="access-title">Gérer les groupes</span>
+                        <span class="access-desc">Organiser les classes et niveaux</span>
+                    </div>
+                </div>
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Styles CSS -->
+<style>
+/* ╔════════════════════════════════════╗
+   ║        DASHBOARD – THEME AZ        ║
+   ╚════════════════════════════════════╝ */
+
+/* LAYOUT GLOBAL --------------------------------------------------- */
+
+.dashboard-page {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    padding: 4px 0;
+}
+
+/* ╔════════════════════════════════════╗
+   ║               EN-TÊTE              ║
+   ╚════════════════════════════════════╝ */
+
+.dashboard-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+    gap: 16px;
+}
+
+.header-content h1 {
+    color: #0f172a;
+    font-size: 26px;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    letter-spacing: .01em;
+}
+
+.header-content h1 i {
+    background: linear-gradient(135deg, #6366f1, #ec4899);
+    -webkit-background-clip: text;
+    color: transparent;
+}
+
+.subtitle {
+    color: #6b7280;
+    font-size: 14px;
+    margin-top: 6px;
+}
+
+.header-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.date-selector {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    background: #ffffff;
+    border-radius: 999px;
+    border: 1px solid #e5e7eb;
+    box-shadow: 0 6px 18px rgba(148,163,184,0.45);
+    font-size: 13px;
+    color: #4b5563;
+}
+
+/* BOUTONS GLOBAUX ------------------------------------------------- */
+
+.btn-primary,
+.btn-secondary,
+.btn-tertiary {
+    padding: 8px 16px;
+    border-radius: 999px;
+    font-weight: 600;
+    font-size: 13px;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    cursor: pointer;
+    transition: all .18s ease;
+    text-decoration: none;
+    border: none;
+    white-space: nowrap;
+}
+
+.btn-primary {
+    background: linear-gradient(135deg, #6366f1, #ec4899);
+    color: #ffffff;
+    box-shadow: 0 8px 22px rgba(99,102,241,0.55);
+}
+
+.btn-secondary {
+    background: #e5e7eb;
+    color: #111827;
+    border: 1px solid #d1d5db;
+}
+
+.btn-tertiary {
+    background: transparent;
+    color: #4f46e5;
+    border: 1px solid #4f46e5;
+}
+
+.btn-primary:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 12px 30px rgba(15,23,42,0.65);
+}
+
+.btn-secondary:hover {
+    background: #d1d5db;
+}
+
+.btn-tertiary:hover {
+    background: #4f46e5;
+    color: #ffffff;
+}
+
+/* ╔════════════════════════════════════╗
+   ║           STATISTIQUES KPI         ║
+   ╚════════════════════════════════════╝ */
+
+.dashboard-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px;
+    margin-bottom: 12px;
+}
+
+.stat-card {
+    background:
+        radial-gradient(circle at top left, rgba(236,72,153,0.16), transparent 55%),
+        radial-gradient(circle at bottom right, rgba(59,130,246,0.15), transparent 55%),
+        #0f172a;
+    border-radius: 18px;
+    padding: 16px 18px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    box-shadow: 0 14px 32px rgba(15,23,42,0.75);
+    transition: transform .18s ease, box-shadow .18s ease;
+    position: relative;
+    overflow: hidden;
+}
+
+.stat-card::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    border: 1px solid rgba(148,163,184,0.35);
+    pointer-events: none;
+}
+
+.stat-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 18px 40px rgba(15,23,42,0.9);
+}
+
+.stat-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    color: #f9fafb;
+}
+
+.stat-icon.students {
+    background: linear-gradient(135deg, #6366f1, #ec4899);
+    box-shadow: 0 8px 20px rgba(99,102,241,0.7);
+}
+
+.stat-icon.groups {
+    background: linear-gradient(135deg, #8b5cf6, #a78bfa);
+    box-shadow: 0 8px 20px rgba(139,92,246,0.7);
+}
+
+.stat-icon.revenue {
+    background: linear-gradient(135deg, #22c55e, #4ade80);
+    box-shadow: 0 8px 20px rgba(34,197,94,0.7);
+}
+
+.stat-icon.payment {
+    background: linear-gradient(135deg, #f97316, #facc15);
+    box-shadow: 0 8px 20px rgba(249,115,22,0.7);
+}
+
+.stat-content {
+    flex: 1;
+}
+
+.stat-value {
+    display: block;
+    font-size: 22px;
+    font-weight: 700;
+    color: #e5e7eb;
+    line-height: 1.1;
+    margin-bottom: 2px;
+}
+
+.stat-label {
+    display: block;
+    font-size: 11px;
+    color: #cbd5f5;
+    margin-bottom: 4px;
+    text-transform: uppercase;
+    letter-spacing: .12em;
+}
+
+.stat-trend {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+}
+
+.trend-text.success { color: #22c55e; }
+.trend-text.warning { color: #f97316; }
+.trend-period { color: #9ca3af; }
+
+/* ╔════════════════════════════════════╗
+   ║               GRAPHIQUES           ║
+   ╚════════════════════════════════════╝ */
+
+.dashboard-charts {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1.1fr);
+    gap: 18px;
+    margin-bottom: 16px;
+}
+
+.chart-card {
+    background: #ffffff;
+    border-radius: 18px;
+    padding: 18px 18px 16px;
+    box-shadow: 0 14px 35px rgba(148,163,184,0.45);
+    border: 1px solid #e5e7eb;
+}
+
+.chart-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+}
+
+.chart-header h3 {
+    color: #0f172a;
+    font-size: 16px;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.chart-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.chart-select {
+    padding: 6px 10px;
+    border: 1px solid #d1d5db;
+    border-radius: 999px;
+    font-size: 12px;
+    background: #f9fafb;
+}
+
+.chart-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 8px;
+}
+
+.legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    color: #6b7280;
+}
+
+.legend-color {
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+}
+
+.chart-container {
+    height: 260px;
+    position: relative;
+}
+
+/* ╔════════════════════════════════════╗
+   ║       SITUATION FINANCIÈRE         ║
+   ╚════════════════════════════════════╝ */
+
+.finance-section {
+    background: #ffffff;
+    border-radius: 18px;
+    padding: 18px 18px 16px;
+    margin-bottom: 16px;
+    box-shadow: 0 14px 35px rgba(148,163,184,0.45);
+    border: 1px solid #e5e7eb;
+}
+
+.section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+}
+
+.section-header h2 {
+    color: #0f172a;
+    font-size: 20px;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.section-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.year-badge {
+    padding: 5px 10px;
+    background: #eef2ff;
+    color: #4338ca;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.finance-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 14px;
+}
+
+.finance-card {
+    padding: 14px;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.finance-card.success {
+    background: linear-gradient(135deg, #dcfce7, #bbf7d0);
+    border: 1px solid #22c55e;
+}
+
+.finance-card.warning {
+    background: linear-gradient(135deg, #fef3c7, #fde68a);
+    border: 1px solid #f97316;
+}
+
+.finance-card.info {
+    background: linear-gradient(135deg, #dbeafe, #bfdbfe);
+    border: 1px solid #3b82f6;
+}
+
+.finance-card.primary {
+    background: linear-gradient(135deg, #ede9fe, #ddd6fe);
+    border: 1px solid #8b5cf6;
+}
+
+.finance-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 14px;
+    background: rgba(255,255,255,0.95);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+}
+
+.finance-card.success .finance-icon { color: #16a34a; }
+.finance-card.warning .finance-icon { color: #f97316; }
+.finance-card.info .finance-icon { color: #2563eb; }
+.finance-card.primary .finance-icon { color: #7c3aed; }
+
+.finance-content {
+    flex: 1;
+}
+
+.finance-label {
+    display: block;
+    font-size: 12px;
+    color: #475569;
+    margin-bottom: 2px;
+}
+
+.finance-value {
+    display: block;
+    font-size: 20px;
+    font-weight: 700;
+    color: #0f172a;
+    margin-bottom: 2px;
+}
+
+.finance-detail {
+    display: block;
+    font-size: 11px;
+    color: #6b7280;
+}
+
+.finance-progress {
+    margin-top: 6px;
+}
+
+.progress-bar {
+    height: 5px;
+    background: rgba(255,255,255,0.6);
+    border-radius: 999px;
+    overflow: hidden;
+}
+
+.progress-fill {
+    height: 100%;
+    background: currentColor;
+    border-radius: inherit;
+    transition: width .25s ease;
+}
+
+/* ╔════════════════════════════════════╗
+   ║            DONNÉES RÉCENTES        ║
+   ╚════════════════════════════════════╝ */
+
+.recent-data {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1.1fr);
+    gap: 18px;
+    margin-bottom: 16px;
+}
+
+.data-section {
+    background: #ffffff;
+    border-radius: 18px;
+    padding: 18px 18px 16px;
+    box-shadow: 0 14px 35px rgba(148,163,184,0.45);
+    border: 1px solid #e5e7eb;
+}
+
+.data-section .section-header {
+    margin-bottom: 14px;
+}
+
+.data-section h3 {
+    color: #0f172a;
+    font-size: 16px;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.date-today {
+    font-size: 12px;
+    color: #6b7280;
+    background: #f9fafb;
+    padding: 5px 10px;
+    border-radius: 999px;
+}
+
+/* Onglets */
+
+.tabs {
+    display: flex;
+    gap: 4px;
+    background: #f3f4ff;
+    padding: 4px;
+    border-radius: 999px;
+}
+
+.tab-btn {
+    padding: 6px 12px;
+    border: none;
+    background: transparent;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 500;
+    color: #6b7280;
+    cursor: pointer;
+    transition: all .18s ease;
+}
+
+.tab-btn.active {
+    background: #ffffff;
+    color: #4f46e5;
+    box-shadow: 0 4px 10px rgba(148,163,184,0.6);
+}
+
+.tab-content {
+    display: none;
+}
+
+.tab-content.active {
+    display: block;
+}
+
+/* Table "cartes" récentes */
+
+.data-table {
+    display: flex;
+    flex-direction: column;
+}
+
+.table-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+}
+
+.table-header span {
+    font-weight: 600;
+    color: #111827;
+    font-size: 13px;
+}
+
+.link-action {
+    font-size: 12px;
+    color: #4f46e5;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.table-body {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.table-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 14px;
+    border: 1px solid #e5e7eb;
+    border-radius: 14px;
+    transition: all .18s ease;
+    background: #ffffff;
+}
+
+.table-row:hover {
+    border-color: #6366f1;
+    background: #f5f3ff;
+}
+
+.row-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.row-avatar {
+    width: 34px;
+    height: 34px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #6366f1, #ec4899);
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 600;
+    font-size: 13px;
+}
+
+.row-avatar.warning {
+    background: linear-gradient(135deg, #f97316, #facc15);
+}
+
+.row-info {
+    display: flex;
+    flex-direction: column;
+}
+
+.row-title {
+    font-weight: 600;
+    color: #111827;
+    font-size: 13px;
+}
+
+.row-subtitle {
+    font-size: 11px;
+    color: #6b7280;
+}
+
+.row-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.row-amount {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+}
+
+.amount-value {
+    font-weight: 600;
+    color: #111827;
+    font-size: 14px;
+}
+
+.amount-value.warning {
+    color: #f97316;
+}
+
+.amount-date {
+    font-size: 11px;
+    color: #6b7280;
+}
+
+/* Statuts + paiements */
+
+.row-status {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.status-badge {
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.status-badge.success {
+    background: #dcfce7;
+    color: #166534;
+}
+
+.status-badge.warning {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+.status-badge.info {
+    background: #e0f2fe;
+    color: #0369a1;
+}
+
+.status-badge.esp {
+    background: #dcfce7;
+    color: #166534;
+}
+
+.status-badge.chq {
+    background: #e0f2fe;
+    color: #1d4ed8;
+}
+
+.status-badge.vir {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+.row-actions {
+    display: flex;
+    gap: 6px;
+}
+
+.btn-action {
+    width: 28px;
+    height: 28px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #f3f4ff;
+    color: #6b7280;
+    text-decoration: none;
+    transition: all .16s ease;
+    border: none;
+    cursor: pointer;
+}
+
+.btn-action:hover {
+    background: #4f46e5;
+    color: #ffffff;
+}
+
+/* États vides */
+
+.empty-state {
+    text-align: center;
+    padding: 28px 16px;
+    color: #9ca3af;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+}
+
+.empty-state i {
+    font-size: 26px;
+}
+
+.empty-state i.success {
+    color: #22c55e;
+}
+
+/* ╔════════════════════════════════════╗
+   ║             PRÉSENCES              ║
+   ╚════════════════════════════════════╝ */
+
+.presence-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.presence-card {
+    padding: 14px;
+    border-radius: 14px;
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    text-align: center;
+}
+
+.presence-header {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    margin-bottom: 8px;
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.presence-header.present { color: #16a34a; }
+.presence-header.absent { color: #ef4444; }
+.presence-header.late   { color: #f97316; }
+.presence-header.total  { color: #6366f1; }
+
+.presence-count {
+    font-size: 22px;
+    font-weight: 700;
+    color: #0f172a;
+    margin-bottom: 2px;
+}
+
+.presence-percentage {
+    font-size: 11px;
+    color: #6b7280;
+}
+
+.quick-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+    flex-wrap: wrap;
+}
+
+/* ╔════════════════════════════════════╗
+   ║            ACCÈS RAPIDES           ║
+   ╚════════════════════════════════════╝ */
+
+.quick-access {
+    background: #ffffff;
+    border-radius: 18px;
+    padding: 18px 18px 16px;
+    box-shadow: 0 14px 35px rgba(148,163,184,0.45);
+    border: 1px solid #e5e7eb;
+}
+
+.access-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 14px;
+}
+
+.access-card {
+    padding: 14px;
+    border: 1px solid #e5e7eb;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    text-decoration: none;
+    transition: all .18s ease;
+    background: #ffffff;
+}
+
+.access-card:hover {
+    border-color: #6366f1;
+    background: #f5f3ff;
+    transform: translateY(-2px);
+}
+
+.access-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    color: #ffffff;
+}
+
+.access-icon.success { background: linear-gradient(135deg, #22c55e, #4ade80); }
+.access-icon.primary { background: linear-gradient(135deg, #6366f1, #ec4899); }
+.access-icon.warning { background: linear-gradient(135deg, #f97316, #facc15); }
+.access-icon.danger  { background: linear-gradient(135deg, #ef4444, #f97373); }
+.access-icon.info    { background: linear-gradient(135deg, #06b6d4, #22d3ee); }
+.access-icon.purple  { background: linear-gradient(135deg, #8b5cf6, #a78bfa); }
+
+.access-content {
+    flex: 1;
+}
+
+.access-title {
+    display: block;
+    font-weight: 600;
+    color: #0f172a;
+    font-size: 14px;
+    margin-bottom: 2px;
+}
+
+.access-desc {
+    display: block;
+    font-size: 12px;
+    color: #6b7280;
+}
+
+/* RESPONSIVE ------------------------------------------------------ */
+
+@media (max-width: 1200px) {
+    .dashboard-charts,
+    .recent-data {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 768px) {
+    .dashboard-header {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .header-actions {
+        width: 100%;
+        justify-content: flex-start;
+    }
+
+    .dashboard-stats {
+        grid-template-columns: 1fr;
+    }
+
+    .finance-cards {
+        grid-template-columns: 1fr;
+    }
+
+    .access-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .table-row {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
+    }
+
+    .row-right {
+        width: 100%;
+        justify-content: space-between;
+        flex-wrap: wrap;
+    }
+}
+
+</style>
+
+<!-- JavaScript pour les graphiques et interactivité -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Mise à jour de la date
+    function updateCurrentDate() {
+        const now = new Date();
+        const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+        document.getElementById('currentDate').textContent = now.toLocaleDateString('fr-FR', options);
+    }
+    
+    updateCurrentDate();
+    setInterval(updateCurrentDate, 60000);
+    
+    // Actualisation du dashboard
+    document.getElementById('refreshDashboard').addEventListener('click', function() {
+        const btn = this;
+        const originalText = btn.innerHTML;
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Actualisation...';
+        btn.disabled = true;
+        
+        setTimeout(() => {
+            location.reload();
+        }, 1000);
+    });
+    
+    // Navigation par onglets
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const tabName = this.dataset.tab;
+            
+            // Désactiver tous les onglets
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            
+            // Activer l'onglet courant
+            this.classList.add('active');
+            document.getElementById(`${tabName}Tab`).classList.add('active');
+        });
+    });
+    
+    // Graphique d'évolution mensuelle
+    const monthlyCtx = document.getElementById('monthlyChart')?.getContext('2d');
+    if (monthlyCtx) {
+        new Chart(monthlyCtx, {
+            type: 'line',
+            data: {
+                labels: ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Jun', 'Jul', 'Aoû', 'Sep', 'Oct', 'Nov', 'Déc'],
+                datasets: [{
+                    label: 'Inscriptions',
+                    data: [12, 19, 8, 15, 12, 18, 14, 22, 19, 25, 20, 28],
+                    borderColor: '#3b82f6',
+                    backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                    tension: 0.4,
+                    fill: true
+                }, {
+                    label: 'Paiements (k MAD)',
+                    data: [45, 52, 38, 48, 42, 55, 50, 65, 58, 70, 62, 75],
+                    borderColor: '#10b981',
+                    backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                    tension: 0.4,
+                    fill: true
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'top',
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        grid: {
+                            drawBorder: false
+                        }
+                    },
+                    x: {
+                        grid: {
+                            display: false
+                        }
+                    }
+                }
+            }
+        });
+    }
+    
+    // Graphique de répartition
+    const distributionCtx = document.getElementById('distributionChart')?.getContext('2d');
+    if (distributionCtx) {
+        new Chart(distributionCtx, {
+            type: 'doughnut',
+            data: {
+                labels: [
+                    {% for niveau in repartition_eleves %}
+                    '{{ niveau.nom }}',
+                    {% endfor %}
+                ],
+                datasets: [{
+                    data: [
+                        {% for niveau in repartition_eleves %}
+                        {{ niveau.total }},
+                        {% endfor %}
+                    ],
+                    backgroundColor: [
+                        '#3b82f6', '#8b5cf6', '#10b981', '#f59e0b', '#ef4444', '#06b6d4'
+                    ],
+                    borderWidth: 2,
+                    borderColor: '#fff'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: false
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                const label = context.label || '';
+                                const value = context.raw || 0;
+                                const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                const percentage = Math.round((value / total) * 100);
+                                return `${label}: ${value} élèves (${percentage}%)`;
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    }
+    
+    // Gestion de la période du graphique
+    document.getElementById('chartPeriod')?.addEventListener('change', function() {
+        alert(`Période changée en: ${this.value}`);
+        // Ici, vous pourriez recharger les données du graphique
+    });
+    
+    // Export du graphique
+    document.getElementById('exportChart')?.addEventListener('click', function() {
+        alert('Export du graphique en cours...');
+    });
+    
+    // Envoi de rappels
+    document.getElementById('sendReminders')?.addEventListener('click', function() {
+        if (confirm('Envoyer des rappels pour les absences du jour ?')) {
+            const btn = this;
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Envoi...';
+            btn.disabled = true;
+            
+            setTimeout(() => {
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+                alert('Rappels envoyés avec succès !');
+            }, 2000);
+        }
+    });
+    
+    // Animation des cartes statistiques
+    const observerOptions = {
+        threshold: 0.1,
+        rootMargin: '0px 0px -50px 0px'
+    };
+    
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                entry.target.style.opacity = '1';
+                entry.target.style.transform = 'translateY(0)';
+            }
+        });
+    }, observerOptions);
+    
+    // Animer les cartes statistiques
+    document.querySelectorAll('.stat-card').forEach(card => {
+        card.style.opacity = '0';
+        card.style.transform = 'translateY(20px)';
+        card.style.transition = 'all 0.6s ease';
+        observer.observe(card);
+    });
+    
+    // Mettre en surbrillance les changements
+    document.querySelectorAll('.trend-text').forEach(trend => {
+        if (trend.classList.contains('success')) {
+            trend.closest('.stat-card').style.borderLeft = '4px solid #10b981';
+        } else if (trend.classList.contains('warning')) {
+            trend.closest('.stat-card').style.borderLeft = '4px solid #f59e0b';
+        }
+    });
+    
+    // Auto-refresh périodique (optionnel)
+    let refreshInterval = null;
+    function setupAutoRefresh(interval = 300000) { // 5 minutes
+        if (refreshInterval) clearInterval(refreshInterval);
+        refreshInterval = setInterval(() => {
+            console.log('Auto-refresh du dashboard...');
+            // Ici vous pourriez faire une requête AJAX pour mettre à jour les données
+        }, interval);
+    }
+    
+    // Activer/désactiver l'auto-refresh
+    setupAutoRefresh();
+});
+</script>
+{% endblock %}

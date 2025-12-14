@@ -1,0 +1,79 @@
+{% extends 'base.html' %}
+
+{% block title %}Inscriptions en attente{% endblock %}
+
+{% block content %}
+<h1>Inscriptions en attente</h1>
+
+<div class="toolbar">
+    <form method="get" class="search-form">
+        <input type="text" name="q" placeholder="Rechercher (élève, tuteur...)"
+               value="{{ q }}">
+
+        <select name="niveau">
+            <option value="">Tous les niveaux</option>
+            {% for n in niveaux %}
+                <option value="{{ n.id }}"
+                    {% if n.id|stringformat:"s" == niveau_selected %}selected{% endif %}>
+                    {{ n.nom }}
+                </option>
+            {% endfor %}
+        </select>
+
+        <select name="groupe">
+            <option value="">Tous les groupes</option>
+            {% for g in groupes %}
+                <option value="{{ g.id }}"
+                    {% if g.id|stringformat:"s" == groupe_selected %}selected{% endif %}>
+                    {{ g.nom }} - {{ g.niveau.nom }}
+                </option>
+            {% endfor %}
+        </select>
+
+        <select name="annee">
+            <option value="">Toutes les années</option>
+            {% for a in annees %}
+                <option value="{{ a.id }}"
+                    {% if a.id|stringformat:"s" == annee_selected %}selected{% endif %}>
+                    {{ a }}
+                </option>
+            {% endfor %}
+        </select>
+
+        <button type="submit">Filtrer</button>
+    </form>
+</div>
+
+<div class="card">
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Élève</th>
+                <th>Niveau demandé</th>
+                <th>Groupe</th>
+                <th>Année</th>
+                <th>Tuteur</th>
+                <th>Téléphone</th>
+                <th>Statut</th>
+                <th>Frais</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for ins in inscriptions %}
+            <tr>
+                <td>{{ ins.eleve }}</td>
+                <td>{{ ins.niveau_demande|default:"-" }}</td>
+                <td>{{ ins.groupe }}</td>
+                <td>{{ ins.annee_scolaire }}</td>
+                <td>{{ ins.tuteur_nom_prenom|default:"-" }}</td>
+                <td>{{ ins.telephone_contact|default:"-" }}</td>
+                <td>{{ ins.get_statut_display }}</td>
+                <td>{{ ins.frais_scolarite }} MAD</td>
+            </tr>
+        {% empty %}
+            <tr><td colspan="8">Aucune inscription en attente.</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

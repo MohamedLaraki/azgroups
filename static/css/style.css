@@ -1,0 +1,2531 @@
+/* ╔════════════════════════════════════╗
+   ║  STYLE GLOBAL DASHBOARD AZ GROUPS  ║
+   ╚════════════════════════════════════╝ */
+
+
+/* ======================================================================
+   1. RESET & BASE
+   ====================================================================== */
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+html,
+body {
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont,
+                 "Segoe UI", sans-serif;
+    background: #020617;
+    color: #0f172a;
+}
+
+
+/* ======================================================================
+   2. LAYOUT GLOBAL
+   ====================================================================== */
+
+.dashboard-container {
+    display: flex;
+    min-height: 100vh;
+    background: radial-gradient(circle at top, #020617 0, #020617 55%, #020617 100%);
+}
+
+.modern-content {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    background: radial-gradient(circle at top, #eef2ff 0, #f4f5fb 60%);
+    animation: fadeInContent .32s ease-out;
+}
+
+@keyframes fadeInContent {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+
+/* ======================================================================
+   3. SIDEBAR MODERNE
+   ====================================================================== */
+
+.modern-sidebar {
+    width: 260px;
+    flex-shrink: 0;
+    background: radial-gradient(circle at top left, #1f2937 0, #020617 55%);
+    color: #e5e7eb;
+    padding: 1.4rem 1.2rem 1.5rem;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 6px 0 25px rgba(15, 23, 42, 0.75);
+    position: relative;
+    z-index: 20;
+}
+
+/* --- Header logo centré --- */
+
+.sidebar-header-centered {
+    text-align: center;
+    padding: 25px 10px 20px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+/* conteneur flex gauche (logo + texte) utilisé dans base.html */
+.brand-left {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: .75rem;
+}
+
+.sidebar-logo-wrapper {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 8px;
+}
+
+.sidebar-logo-img {
+    width: 85px;
+    height: auto;
+    object-fit: contain;
+}
+
+/* Texte AZ GROUPS + Administration */
+
+.sidebar-brand-text {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-top: 6px;
+}
+
+.brand-name {
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #ffffff;
+}
+
+.brand-role {
+    font-size: 12px;
+    color: #bfc7dc;
+    margin-top: 2px;
+}
+
+/* Bouton burger */
+
+.sidebar-toggle {
+    border: none;
+    background: rgba(15, 23, 42, 0.75);
+    color: #e5e7eb;
+    width: 32px;
+    height: 32px;
+    border-radius: 999px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+}
+
+/* --- Bloc profil utilisateur (si utilisé dans la sidebar) --- */
+
+.user-profile {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    padding: .7rem .6rem .9rem;
+    border-radius: .9rem;
+    background: linear-gradient(
+        135deg,
+        rgba(148, 163, 184, 0.12),
+        rgba(15, 23, 42, 0.55)
+    );
+    margin-bottom: 1.3rem;
+}
+
+.avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 14px;
+    background: radial-gradient(circle at 30% 30%, #6366f1, #0ea5e9);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #f9fafb;
+    font-size: 1.1rem;
+    box-shadow: 0 8px 18px rgba(59, 130, 246, 0.5);
+}
+
+.user-info {
+    display: flex;
+    flex-direction: column;
+}
+
+.user-name {
+    font-size: .9rem;
+    font-weight: 600;
+    color: #e5e7eb;
+}
+
+.user-role {
+    font-size: .78rem;
+    color: #9ca3af;
+}
+
+/* --- Navigation --- */
+
+.sidebar-nav {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 1.2rem;
+    margin-top: .4rem;
+}
+
+.nav-section {
+    display: flex;
+    flex-direction: column;
+    gap: .15rem;
+}
+
+.section-label {
+    font-size: .7rem;
+    letter-spacing: .15em;
+    text-transform: uppercase;
+    color: #9ca3af;
+    margin-bottom: .2rem;
+}
+
+/* Lien de navigation */
+
+.nav-item {
+    display: flex;
+    align-items: center;
+    gap: .7rem;
+    padding: 0.55rem .85rem;
+    border-radius: .75rem;
+    text-decoration: none;
+    color: #e5e7eb;
+    font-size: .9rem;
+    opacity: .9;
+    position: relative;
+    overflow: hidden;
+    transition:
+        background .15s ease,
+        transform .12s ease,
+        opacity .15s ease,
+        box-shadow .15s ease;
+}
+
+.nav-icon {
+    width: 24px;
+    text-align: center;
+    font-size: 1.05rem;
+}
+
+.nav-text {
+    flex: 1;
+}
+
+.nav-badge {
+    font-size: .8rem;
+    opacity: .9;
+}
+
+/* Hover & active */
+
+.nav-item:hover {
+    background: rgba(148, 163, 184, 0.22);
+    transform: translateX(3px);
+    opacity: 1;
+}
+
+.nav-item.active {
+    background: linear-gradient(135deg, #6366f1, #ec4899);
+    color: #ffffff;
+    opacity: 1;
+    box-shadow: 0 12px 28px rgba(37, 99, 235, 0.65);
+}
+
+.nav-item.active::before {
+    content: "";
+    position: absolute;
+    left: 6px;
+    top: 7px;
+    bottom: 7px;
+    width: 3px;
+    border-radius: 999px;
+    background: #facc15;
+}
+
+/* --- Stats rapides dans la sidebar --- */
+
+.sidebar-stats {
+    margin-top: .8rem;
+    padding: .7rem .6rem .4rem;
+    border-radius: .9rem;
+    background: linear-gradient(
+        145deg,
+        rgba(15, 23, 42, 0.9),
+        rgba(30, 64, 175, 0.65)
+    );
+    box-shadow: 0 14px 30px rgba(15, 23, 42, 0.8);
+    display: flex;
+    flex-direction: column;
+    gap: .55rem;
+}
+
+.stat-item {
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+    font-size: .82rem;
+    color: #e5e7eb;
+}
+
+.stat-item i {
+    width: 24px;
+    text-align: center;
+    font-size: 1rem;
+    color: #fbbf24;
+}
+
+.stat-value {
+    font-weight: 600;
+    font-size: .9rem;
+}
+
+.stat-label {
+    font-size: .74rem;
+    color: #cbd5f5;
+}
+
+/* --- Footer logout --- */
+
+.sidebar-footer {
+    margin-top: 1.4rem;
+    padding-top: 1rem;
+    border-top: 1px solid rgba(148, 163, 184, 0.4);
+}
+
+.logout-form {
+    margin: 0;
+}
+
+.logout-btn {
+    width: 100%;
+    border: none;
+    background: rgba(248, 113, 113, 0.12);
+    color: #fecaca;
+    display: flex;
+    align-items: center;
+    gap: .7rem;
+    padding: 0.55rem .85rem;
+    border-radius: .8rem;
+    cursor: pointer;
+    font-size: .88rem;
+    transition:
+        background .15s ease,
+        box-shadow .15s ease,
+        transform .12s ease;
+}
+
+.logout-icon {
+    width: 24px;
+    text-align: center;
+}
+
+.logout-btn:hover {
+    background: rgba(248, 113, 113, 0.25);
+    box-shadow: 0 10px 24px rgba(185, 28, 28, 0.75);
+    transform: translateY(-1px);
+}
+
+.version {
+    margin-top: .35rem;
+    font-size: .72rem;
+    color: #6b7280;
+    text-align: right;
+}
+
+
+/* ======================================================================
+   4. TOP NAVBAR + AVATAR
+   ====================================================================== */
+
+.top-navbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1rem 2.2rem 0.7rem;
+}
+
+.navbar-left {
+    display: flex;
+    flex-direction: column;
+    gap: .25rem;
+}
+
+/* Titre de page + barre gradient */
+
+.page-title {
+    margin: 0;
+    font-size: 1.7rem;
+    font-weight: 700;
+    letter-spacing: .02em;
+    color: #0f172a;
+    margin-bottom: 10px;
+}
+
+.page-title::after {
+    content: "";
+    display: block;
+    width: 52px;
+    height: 3px;
+    border-radius: 999px;
+    margin-top: .45rem;
+    background: linear-gradient(90deg, #6366f1, #ec4899);
+}
+
+.breadcrumb {
+    display: flex;
+    align-items: center;
+    gap: .35rem;
+    font-size: .8rem;
+    color: #6b7280;
+}
+
+.breadcrumb i {
+    font-size: .7rem;
+}
+
+.current-page {
+    font-weight: 500;
+    color: #4b5563;
+}
+
+/* Côté droit : notifications / recherche / date / avatar */
+
+.navbar-right {
+    display: flex;
+    align-items: center;
+    gap: .8rem;
+}
+
+/* Notifications */
+
+.notifications-btn {
+    border: none;
+    background: #ffffff;
+    width: 34px;
+    height: 34px;
+    border-radius: 999px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 6px 18px rgba(148, 163, 184, 0.55);
+    cursor: pointer;
+    position: relative;
+}
+
+.notification-badge {
+    position: absolute;
+    top: -3px;
+    right: -2px;
+    background: #ef4444;
+    color: #fff;
+    border-radius: 999px;
+    padding: 0 5px;
+    font-size: .7rem;
+}
+
+/* Search bar */
+
+.search-container {
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+    background: #ffffff;
+    border-radius: 999px;
+    padding: .3rem .8rem;
+    box-shadow: 0 6px 16px rgba(148, 163, 184, 0.55);
+}
+
+.search-container i {
+    font-size: .85rem;
+    color: #9ca3af;
+}
+
+.search-input {
+    border: none;
+    outline: none;
+    font-size: .85rem;
+    width: 180px;
+}
+
+/* Date */
+
+.date-display {
+    display: flex;
+    align-items: center;
+    gap: .35rem;
+    font-size: .8rem;
+    color: #4b5563;
+    padding: .35rem .7rem;
+    border-radius: .7rem;
+    background: rgba(209, 213, 219, 0.35);
+}
+
+/* Avatar cercle Google style */
+
+.user-avatar-wrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.user-avatar-btn {
+    border: none;
+    background: transparent;
+    padding: 0;
+    cursor: pointer;
+}
+
+.avatar-ring {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    background: conic-gradient(#4285f4, #34a853, #fbbc05, #ea4335, #4285f4);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2px;
+}
+
+.avatar-inner {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: #111827;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #f9fafb;
+    font-size: 16px;
+    overflow: hidden;
+}
+
+/* Dropdown utilisateur */
+
+.user-dropdown {
+    position: absolute;
+    top: 120%;
+    right: 0;
+    min-width: 220px;
+    background: #ffffff;
+    border-radius: 12px;
+    box-shadow: 0 10px 30px rgba(15, 23, 42, 0.18);
+    padding: 12px 14px;
+    z-index: 50;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(10px);
+    transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+.user-dropdown.open {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateY(0);
+}
+
+.user-dropdown-header {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin-bottom: 6px;
+}
+
+.user-dropdown-name {
+    font-weight: 600;
+    font-size: 15px;
+    color: #111827;
+}
+
+.user-dropdown-role {
+    font-size: 13px;
+    color: #6b7280;
+}
+
+.user-dropdown-body {
+    font-size: 13px;
+    color: #4b5563;
+}
+
+/* Affichage aussi au survol (optionnel) */
+.user-avatar-wrapper:hover .user-dropdown {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateY(0);
+}
+
+
+/* ======================================================================
+   5. CONTENU PRINCIPAL (wrapper, cartes, footer, messages)
+   ====================================================================== */
+
+.content-wrapper {
+    padding: 0 2.2rem 1.6rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.content-card {
+    background: #ffffff;
+    border-radius: 1rem;
+    padding: 1.4rem 1.5rem;
+    box-shadow: 0 12px 28px rgba(148, 163, 184, 0.4);
+}
+
+.main-footer {
+    margin-top: 1rem;
+    font-size: .8rem;
+    color: #6b7280;
+}
+
+.footer-content {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.footer-links {
+    display: flex;
+    gap: .7rem;
+}
+
+.footer-links a {
+    text-decoration: none;
+    color: #6b7280;
+}
+
+.footer-links a i {
+    margin-right: .2rem;
+}
+
+/* Messages / alertes */
+
+.messages-container {
+    margin-bottom: .4rem;
+}
+
+.alert {
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+    padding: 0.6rem 0.85rem;
+    border-radius: .75rem;
+    font-size: .85rem;
+    margin-bottom: .4rem;
+}
+
+.alert i {
+    font-size: 1rem;
+}
+
+.alert-success {
+    background: #ecfdf5;
+    color: #166534;
+    border: 1px solid #bbf7d0;
+}
+
+.alert-error,
+.alert-danger {
+    background: #fef2f2;
+    color: #b91c1c;
+    border: 1px solid #fecaca;
+}
+
+.alert-info {
+    background: #eff6ff;
+    color: #1d4ed8;
+    border: 1px solid #bfdbfe;
+}
+
+.close-alert {
+    margin-left: auto;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    font-size: 1rem;
+}
+
+
+/* ======================================================================
+   6. ELEMENTS GÉNÉRAUX : TABLES, FORMULAIRES, BOUTONS, BADGES
+   ====================================================================== */
+
+/* Tables génériques */
+
+.table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: .9rem;
+}
+
+.table thead {
+    background: #e5e7eb;
+}
+
+.table th,
+.table td {
+    padding: 0.6rem 0.75rem;
+    border-bottom: 1px solid #e5e7eb;
+    text-align: left;
+}
+
+.table tbody tr {
+    transition: background .12s ease, transform .08s ease;
+}
+
+.table tbody tr:hover {
+    background: #e5f0ff;
+    transform: translateY(-1px);
+}
+
+/* Wrapper + table moderne (commune à plusieurs pages) */
+
+.table-wrapper {
+    width: 100%;
+    overflow-x: auto;
+    margin-top: 10px;
+}
+
+.table-modern {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+
+.table-modern thead {
+    background: #f3f4f6;
+}
+
+.table-modern th,
+.table-modern td {
+    padding: 8px 10px;
+    border-bottom: 1px solid #e5e7eb;
+    text-align: left;
+    white-space: nowrap;
+}
+
+.table-modern tbody tr:nth-child(even) {
+    background: #fafafa;
+}
+
+.table-modern tbody tr:hover {
+    background: #eef2ff;
+}
+/* ====== FORMULAIRES MODERNES (parents, etc.) ====== */
+
+.form-section {
+    margin-bottom: 1.4rem;
+}
+
+.form-section-title {
+    font-size: .95rem;
+    font-weight: 600;
+    color: #111827;
+    margin-bottom: .6rem;
+}
+
+.form-section-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: .85rem .9rem;
+}
+
+.form-field {
+    display: flex;
+    flex-direction: column;
+    gap: .25rem;
+}
+
+.form-field-full {
+    grid-column: 1 / -1; /* occupe toute la largeur */
+}
+
+.form-field label {
+    font-size: .8rem;
+    font-weight: 500;
+    color: #4b5563;
+}
+
+.form-field input,
+.form-field select,
+.form-field textarea {
+    width: 100%;
+    padding: .45rem .65rem;
+    border-radius: .6rem;
+    border: 1px solid #d1d5db;
+    font-size: .9rem;
+    background: #f9fafb;
+    outline: none;
+    transition: border-color .15s ease, box-shadow .15s ease, background .15s ease;
+}
+
+.form-field input:focus,
+.form-field select:focus,
+.form-field textarea:focus {
+    border-color: #6366f1;
+    box-shadow: 0 0 0 1px rgba(99,102,241,0.25);
+    background: #ffffff;
+}
+
+.form-errors {
+    margin-top: .4rem;
+    margin-bottom: .6rem;
+    padding: .5rem .75rem;
+    border-radius: .6rem;
+    background: #fef2f2;
+    color: #b91c1c;
+    font-size: .82rem;
+}
+
+.form-actions {
+    margin-top: .6rem;
+    display: flex;
+    justify-content: flex-end;
+    gap: .6rem;
+    align-items: center;
+}
+
+/* Toolbars / recherches */
+
+.toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1.1rem;
+    gap: 1rem;
+    flex-wrap: wrap;
+}
+
+.search-form {
+    display: flex;
+    gap: .6rem;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.search-form input,
+.search-form select {
+    padding: 7px 10px;
+    border-radius: 7px;
+    border: 1px solid #d1d5db;
+    background: #ffffff;
+    font-size: .87rem;
+}
+
+/* Boutons génériques */
+
+.btn-primary,
+.btn-secondary,
+.btn-danger,
+.link,
+.link-danger {
+    text-decoration: none;
+    font-size: .85rem;
+    border-radius: .55rem;
+    padding: 0.42rem 0.85rem;
+    border: none;
+    cursor: pointer;
+}
+
+.btn-primary {
+    background: linear-gradient(90deg, #6366f1, #ec4899);
+    color: #ffffff;
+    box-shadow: 0 6px 18px rgba(79, 70, 229, 0.55);
+    transition: .16s;
+}
+
+.btn-primary:hover {
+    transform: translateY(-1px);
+}
+
+.btn-secondary {
+    background: #e5e7eb;
+    color: #111827;
+}
+
+.btn-danger,
+.link-danger {
+    background: #ef4444;
+    color: #ffffff;
+}
+
+.link {
+    background: transparent;
+    color: #2563eb;
+    padding: 0;
+}
+
+/* Petits boutons pour actions */
+
+.btn-sm {
+    padding: 0.32rem 0.7rem;
+    font-size: .8rem;
+    border-radius: .45rem;
+    text-decoration: none;
+    display: inline-block;
+}
+
+.btn-edit {
+    background: #3b82f6;
+    color: #fff;
+}
+
+.btn-edit:hover {
+    background: #2563eb;
+}
+
+.btn-delete {
+    background: #ef4444;
+    color: #fff;
+}
+
+.btn-delete:hover {
+    background: #dc2626;
+}
+
+.actions {
+    display: flex;
+    gap: .35rem;
+}
+
+/* Formulaires */
+
+.form-grid p {
+    margin-bottom: .7rem;
+}
+
+.form-grid label {
+    display: block;
+    font-size: .85rem;
+    margin-bottom: .2rem;
+}
+
+.form-grid input,
+.form-grid select,
+.form-grid textarea {
+    width: 100%;
+    padding: .42rem .6rem;
+    border-radius: .4rem;
+    border: 1px solid #cbd5f5;
+    font-size: .9rem;
+}
+
+/* Badges */
+
+.badge {
+    display: inline-block;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: .75rem;
+    font-weight: 600;
+}
+
+.badge-success {
+    background: #dcfce7;
+    color: #166534;
+}
+
+.badge-warning {
+    background: #fef9c3;
+    color: #92400e;
+}
+
+.text-right { text-align: right; }
+.text-center { text-align: center; }
+.text-muted { color: #9ca3af; }
+.text-danger { color: #b91c1c; font-weight: 600; }
+
+
+/* ======================================================================
+   7. DASHBOARD : KPI, FINANCE, RÉPARTITION NIVEAUX
+   ====================================================================== */
+
+.dashboard-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+
+/* KPIs */
+
+.kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 16px;
+}
+
+.kpi-card {
+    background:
+        radial-gradient(circle at top left, rgba(236, 72, 153, 0.14), transparent 55%),
+        radial-gradient(circle at bottom right, rgba(59, 130, 246, 0.16), transparent 55%),
+        #0f172a;
+    border-radius: 18px;
+    padding: 14px 16px;
+    color: #f9fafb;
+    box-shadow: 0 10px 30px rgba(15, 23, 42, 0.4);
+    position: relative;
+    overflow: hidden;
+}
+
+.kpi-card::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    pointer-events: none;
+}
+
+.kpi-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13px;
+    opacity: 0.9;
+    margin-bottom: 8px;
+}
+
+.kpi-header i {
+    font-size: 18px;
+}
+
+.kpi-label {
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    font-weight: 500;
+}
+
+.kpi-value {
+    font-size: 26px;
+    font-weight: 700;
+    margin-bottom: 2px;
+}
+
+.kpi-sub {
+    font-size: 12px;
+    color: #cbd5f5;
+}
+
+/* Layout lignes dashboard */
+
+.dashboard-row {
+    display: grid;
+    grid-template-columns: 2fr 1.4fr;
+    gap: 18px;
+}
+
+@media (max-width: 992px) {
+    .dashboard-row {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Cartes */
+
+.card-large,
+.card-medium,
+.card-table {
+    background: #ffffff;
+    border-radius: 16px;
+    padding: 16px 18px;
+    box-shadow: 0 8px 25px rgba(15, 23, 42, 0.06);
+    border: 1px solid #e5e7eb;
+}
+
+.card {
+    background: #ffffff;
+    border-radius: 18px;
+    box-shadow: 0 18px 45px rgba(15, 23, 42, 0.08);
+    padding: 1.25rem 1.5rem;
+}
+
+.card-table {
+    margin-top: .5rem;
+}
+
+/* En-tête de carte */
+
+.card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 1rem;
+    margin-bottom: 12px;
+}
+
+.card-header-left {
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+}
+
+.card-header h3,
+.card-title {
+    font-size: 1rem;
+    font-weight: 600;
+    color: #111827;
+}
+
+.card-header p {
+    font-size: 13px;
+    color: #6b7280;
+}
+
+.card-subtitle {
+    font-size: 12px;
+    color: #9ca3af;
+}
+
+.status-pill {
+    font-size: 11px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(59, 130, 246, 0.08);
+    color: #1d4ed8;
+    font-weight: 500;
+}
+
+/* Finance */
+
+.finance-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 14px;
+    margin-top: 8px;
+}
+
+.finance-label {
+    font-size: 12px;
+    color: #6b7280;
+}
+
+.finance-value {
+    font-size: 18px;
+    font-weight: 600;
+    color: #111827;
+}
+
+.finance-value.warning {
+    color: #b91c1c;
+}
+
+.finance-progress {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 6px;
+}
+
+.finance-progress-bar {
+    flex: 1;
+    height: 7px;
+    border-radius: 999px;
+    background: #e5e7eb;
+    overflow: hidden;
+}
+
+.finance-progress-bar span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: linear-gradient(90deg, #6366f1, #ec4899);
+}
+
+.finance-progress-value {
+    font-size: 12px;
+    color: #374151;
+}
+
+/* Répartition niveaux */
+
+.levels-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 6px;
+}
+
+.level-item {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.level-header {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+}
+
+.level-name {
+    font-weight: 500;
+    color: #111827;
+}
+
+.level-count {
+    color: #6b7280;
+}
+
+.level-bar {
+    width: 100%;
+    height: 7px;
+    border-radius: 999px;
+    background: #e5e7eb;
+    overflow: hidden;
+}
+
+.level-bar span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: linear-gradient(90deg, #ec4899, #6366f1);
+}
+
+
+/* ======================================================================
+   8. PAGES INSCRIPTIONS / FILTRES / EXPORTS
+   ====================================================================== */
+
+/* Header aligné entre titre et bouton */
+
+.content-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 18px;
+}
+
+/* Bouton + général */
+
+.btn-add {
+    background: linear-gradient(90deg, #6366f1, #ec4899);
+    color: #fff;
+    padding: 10px 18px;
+    font-size: 14px;
+    border-radius: 10px;
+    font-weight: 600;
+    text-decoration: none;
+    box-shadow: 0 3px 12px rgba(99, 102, 241, 0.3);
+    transition: 0.2s ease;
+}
+
+.btn-add:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 18px rgba(99, 102, 241, 0.4);
+}
+
+/* Ligne filtres gauche / export droite */
+
+.inscriptions-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 16px;
+}
+
+/* Conteneur filtres */
+
+.filters-wrapper {
+    position: relative;
+    flex: 1;
+}
+
+/* Bouton flottant + Nouvelle inscription */
+
+.btn-add-inscription {
+    position: absolute;
+    top: -16px;
+    left: 16px;
+    padding: 8px 16px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #6366f1, #ec4899);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    box-shadow: 0 8px 20px rgba(99, 102, 241, 0.45);
+    z-index: 2;
+}
+
+/* Carte filtres */
+
+.filters-card {
+    background: #ffffff;
+    border-radius: 18px;
+    padding: 24px 18px 16px;
+    box-shadow: 0 18px 40px rgba(15, 23, 42, 0.12);
+}
+
+/* Grille filtres */
+
+.filters-grid {
+    display: grid;
+    grid-template-columns: 2fr 1.3fr 1.3fr 1.3fr 1.3fr auto;
+    gap: 12px;
+}
+
+@media (max-width: 1100px) {
+    .filters-grid {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+
+/* Champs filtres */
+
+.filter-field {
+    display: flex;
+    flex-direction: column;
+    gap: .2rem;
+}
+
+.filter-field label,
+.filter-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: .09em;
+    color: #9ca3af;
+    margin-bottom: 4px;
+    display: block;
+}
+
+.filter-input,
+.filter-select,
+.filter-field input,
+.filter-field select {
+    width: 100%;
+    border-radius: 12px;
+    border: 1px solid #e5e7eb;
+    padding: 9px 11px;
+    font-size: 14px;
+    background: #f9fafb;
+    outline: none;
+    transition: .15s ease;
+}
+
+.filter-input:focus,
+.filter-select:focus,
+.filter-field input:focus,
+.filter-field select:focus {
+    border-color: #6366f1;
+    box-shadow: 0 0 0 1px rgba(99, 102, 241, 0.30);
+    background: #ffffff;
+}
+
+/* Bouton Filtrer */
+
+.filter-actions {
+    display: flex;
+    align-items: flex-end;
+    justify-content: flex-end;
+}
+
+.btn-filter {
+    border: none;
+    border-radius: 999px;
+    padding: 9px 18px;
+    font-size: 14px;
+    font-weight: 600;
+    background: linear-gradient(90deg, #6366f1, #ec4899);
+    color: #fff;
+    cursor: pointer;
+    box-shadow: 0 10px 26px rgba(99, 102, 241, 0.55);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: transform .1s, box-shadow .1s;
+}
+
+.btn-filter:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 12px 30px rgba(99, 102, 241, 0.6);
+}
+
+/* Ligne Excel / PDF */
+
+.inscriptions-header-line {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 6px;
+}
+
+.header-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+/* Boutons export */
+
+.export-buttons {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.btn-export {
+    border-radius: 999px;
+    padding: 8px 16px;
+    font-size: 13px;
+    font-weight: 500;
+    text-decoration: none;
+    border: 1px solid #d1d5db;
+    background: #ffffff;
+    color: #111827;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.btn-export-excel,
+.btn-export-pdf {
+    border-color: #facc15;
+    background: #fef9c3;
+}
+
+/* Conteneur carte + bouton flottant pour autres pages */
+
+.filters-container {
+    position: relative;
+    margin-top: 4px;
+}
+
+/* Texte vide de tableau */
+
+.empty-text {
+    text-align: center;
+    padding: 16px 0;
+    color: #9ca3af;
+}
+
+.link-small {
+    font-size: 12px;
+    color: #6366f1;
+    text-decoration: none;
+}
+
+.link-small:hover {
+    text-decoration: underline;
+}
+
+
+/* ======================================================================
+   9. TABLE PRÉSENCE (page absences)
+   ====================================================================== */
+
+/* Utilise .table-modern + .presence-table */
+
+.presence-table {
+    width: 100%;
+    table-layout: fixed;
+}
+
+.presence-table th,
+.presence-table td {
+    padding: 10px 8px;
+}
+
+/* 1ère colonne = élève */
+
+.presence-table th:first-child,
+.presence-table td:first-child {
+    text-align: left;
+}
+
+.presence-table th:not(:first-child),
+.presence-table td.status-cell {
+    text-align: center;
+}
+
+/* Cellule statut */
+
+.status-cell {
+    padding: 12px 0;
+}
+
+/* Bouton statut */
+
+.status-pill {
+    display: inline-block;
+    min-width: 110px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    border: 1px solid #e5e7eb;
+    background: #f9fafb;
+    font-size: 13px;
+    cursor: pointer;
+    user-select: none;
+    transition: 0.15s ease;
+}
+
+.status-pill input[type="radio"] {
+    display: none;
+}
+
+.status-pill span {
+    white-space: nowrap;
+}
+
+.status-pill:hover {
+    background: #eef2ff;
+    border-color: #c7d2fe;
+}
+
+/* États sélectionnés */
+
+.status-pill.present input:checked + span {
+    background: #22c55e;
+    color: #fff;
+    border-radius: 999px;
+    padding: 4px 10px;
+}
+
+.status-pill.absent input:checked + span {
+    background: #ef4444;
+    color: #fff;
+    border-radius: 999px;
+    padding: 4px 10px;
+}
+
+.status-pill.retard input:checked + span {
+    background: #f59e0b;
+    color: #fff;
+    border-radius: 999px;
+    padding: 4px 10px;
+}
+
+.status-pill.excuse input:checked + span {
+    background: #3b82f6;
+    color: #fff;
+    border-radius: 999px;
+    padding: 4px 10px;
+}
+
+
+/* ======================================================================
+   10. PAGE PARENTS (liste des parents)
+   ====================================================================== */
+
+.page-header-actions {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1.5rem;
+    margin-bottom: 1.75rem;
+}
+
+.page-subtitle {
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: #1f2937;
+}
+
+.page-description {
+    margin-top: .25rem;
+    font-size: .9rem;
+    color: #6b7280;
+}
+
+/* Bouton gradient "Ajouter un parent" */
+
+.btn-gradient {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    padding: .7rem 1.3rem;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #6366f1, #ec4899);
+    color: #fff;
+    font-weight: 600;
+    font-size: .9rem;
+    box-shadow: 0 10px 25px rgba(99, 102, 241, 0.4);
+    border: none;
+    text-decoration: none;
+    transition:
+        transform .15s ease,
+        box-shadow .15s ease,
+        filter .15s ease;
+}
+
+.btn-gradient i {
+    font-size: .95rem;
+}
+
+.btn-gradient:hover {
+    transform: translateY(-1px);
+    filter: brightness(1.05);
+    box-shadow: 0 16px 30px rgba(99, 102, 241, 0.5);
+}
+
+/* Badge nb parents */
+
+.badge-soft {
+    padding: .2rem .7rem;
+    border-radius: 999px;
+    background: rgba(129, 140, 248, 0.12);
+    color: #4f46e5;
+    font-size: .75rem;
+    font-weight: 500;
+}
+
+/* Recherche dans la carte */
+
+.table-search {
+    min-width: 220px;
+}
+
+.search-input-wrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.search-input-wrapper i {
+    position: absolute;
+    left: .75rem;
+    font-size: .85rem;
+    color: #9ca3af;
+}
+
+.search-input-wrapper input {
+    width: 100%;
+    padding: .5rem .75rem .5rem 2.1rem;
+    border-radius: 999px;
+    border: 1px solid #e5e7eb;
+    background: #f9fafb;
+    font-size: .85rem;
+    outline: none;
+    transition:
+        border-color .15s ease,
+        background .15s ease,
+        box-shadow .15s ease;
+}
+
+.search-input-wrapper input:focus {
+    border-color: #6366f1;
+    background: #ffffff;
+    box-shadow: 0 0 0 1px rgba(99, 102, 241, 0.2);
+}
+
+/* Cellules nom + avatar */
+
+.cell-main {
+    display: flex;
+    align-items: center;
+    gap: .65rem;
+}
+
+.cell-avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #6366f1, #ec4899);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: .8rem;
+    font-weight: 600;
+}
+
+.cell-text {
+    display: flex;
+    flex-direction: column;
+}
+
+.cell-title {
+    font-weight: 600;
+    color: #111827;
+}
+
+.cell-subtitle {
+    font-size: .75rem;
+    color: #9ca3af;
+}
+
+/* Tags / pills parents */
+
+.pill-pill {
+    display: inline-flex;
+    padding: .25rem .6rem;
+    border-radius: 999px;
+    background: #eff6ff;
+    color: #1d4ed8;
+    font-size: .75rem;
+    font-weight: 500;
+}
+
+.tag-eleve {
+    display: inline-flex;
+    padding: .15rem .5rem;
+    border-radius: 999px;
+    background: #f3f4ff;
+    color: #4b5563;
+    font-size: .75rem;
+    margin: .1rem;
+}
+
+.link-soft {
+    color: #2563eb;
+    text-decoration: none;
+    font-weight: 500;
+}
+
+.link-soft:hover {
+    text-decoration: underline;
+}
+
+/* Actions (icônes œil / edit / delete) */
+
+.table-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+}
+
+.btn-action {
+    width: 28px;
+    height: 28px;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    outline: none;
+    cursor: pointer;
+    font-size: .75rem;
+    text-decoration: none;
+    transition:
+        transform .12s ease,
+        box-shadow .12s ease,
+        background .12s ease;
+}
+
+.btn-action-soft {
+    background: #e5e7eb;
+    color: #4b5563;
+}
+
+.btn-action-primary {
+    background: #4f46e5;
+    color: #fff;
+}
+
+.btn-action-danger {
+    background: #fee2e2;
+    color: #b91c1c;
+}
+
+.btn-action:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 8px 18px rgba(15, 23, 42, 0.12);
+}
+
+
+/* ======================================================================
+   11. RESPONSIVE GÉNÉRAL
+   ====================================================================== */
+
+@media (max-width: 900px) {
+
+    .modern-sidebar {
+        position: fixed;
+        inset: 0 auto 0 0;
+        transform: translateX(0);
+        transition: transform .2s ease-out;
+    }
+
+    .modern-sidebar.collapsed {
+        transform: translateX(-100%);
+    }
+
+    .modern-content {
+        margin-left: 0;
+    }
+
+    .filters-grid {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+
+@media (max-width: 700px) {
+
+    .top-navbar {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: .8rem;
+    }
+
+    .toolbar-inscriptions,
+    .inscriptions-top {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .export-group {
+        justify-content: flex-end;
+    }
+
+    .page-header-actions {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+}
+/* ===============================
+   AZ – SIDEBAR MOBILE SYSTEM
+   =============================== */
+
+/* overlay */
+.az-overlay{
+  position:fixed;
+  inset:0;
+  background:rgba(0,0,0,.45);
+  backdrop-filter:blur(2px);
+  z-index:900;
+  display:none;
+}
+.az-overlay.show{ display:block; }
+
+/* empêcher scroll */
+body.no-scroll{
+  overflow:hidden;
+}
+
+/* mobile / tablette */
+@media (max-width:1024px){
+  .modern-sidebar{
+    position:fixed;
+    left:0;
+    top:0;
+    bottom:0;
+    transform:translateX(-105%);
+    transition:transform .25s ease;
+    z-index:1000;
+  }
+
+  .modern-sidebar.open{
+    transform:translateX(0);
+  }
+
+  .modern-content{
+    margin-left:0 !important;
+  }
+}
+
+/* =========================================================
+   AZ MOBILE FULL OPTIMIZATION PATCH (PASTE AT VERY END)
+   Includes: premium KPI/stat cards spacing + full mobile fixes
+   ========================================================= */
+
+/* ---------- 0) Fluid tokens ---------- */
+:root{
+  --az-gap: clamp(10px, 2vw, 18px);
+  --az-pad-x: clamp(12px, 3vw, 34px);
+  --az-pad-y: clamp(10px, 2.5vw, 22px);
+  --az-radius: 16px;
+  --az-card-pad: clamp(12px, 2.2vw, 18px);
+}
+
+/* Prevent horizontal overflow on mobile */
+html, body{ max-width:100%; overflow-x:hidden; }
+img, svg, video{ max-width:100%; height:auto; }
+
+/* Content spacing becomes fluid */
+.content-wrapper{
+  padding: 0 var(--az-pad-x) calc(var(--az-pad-y) + 10px);
+  gap: var(--az-gap);
+}
+
+/* Cards padding on small screens */
+.content-card,
+.card,
+.card-large,
+.card-medium,
+.card-table,
+.filters-card{
+  border-radius: var(--az-radius);
+  padding: var(--az-card-pad);
+}
+
+/* ---------- 1) Sidebar drawer (tablet + phone) ---------- */
+@media (max-width: 1024px){
+  .dashboard-container{ display:block; }
+  .modern-content{ width:100%; }
+
+  .modern-sidebar{
+    width: min(86vw, 320px);
+    padding: 1.1rem 1rem 1.2rem;
+    box-shadow: 14px 0 35px rgba(15,23,42,.65);
+    border-right: 1px solid rgba(255,255,255,.06);
+  }
+
+  .sidebar-logo-img{ width: 74px; }
+  .brand-name{ font-size: 14px; }
+  .brand-role{ font-size: 11.5px; }
+
+  .nav-item{
+    padding: .7rem .9rem;
+    border-radius: .85rem;
+  }
+}
+
+/* ---------- 2) Top navbar: wraps cleanly ---------- */
+.top-navbar{
+  padding: var(--az-pad-y) var(--az-pad-x) .7rem;
+  gap: var(--az-gap);
+}
+
+@media (max-width: 900px){
+  .top-navbar{
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .navbar-left{ width:100%; }
+
+  .navbar-right{
+    width:100%;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .page-title{
+    font-size: clamp(1.25rem, 4vw, 1.6rem);
+    margin-bottom: 6px;
+  }
+
+  .search-container{
+    flex: 1;
+    min-width: 220px;
+  }
+  .search-input{
+    width: 100%;
+    min-width: 0;
+  }
+
+  .date-display{ white-space: nowrap; }
+}
+
+@media (max-width: 520px){
+  .navbar-right{ gap: 8px; }
+
+  .notifications-btn{
+    width: 32px;
+    height: 32px;
+  }
+
+  .avatar-ring{
+    width: 40px;
+    height: 40px;
+  }
+  .avatar-inner{
+    width: 32px;
+    height: 32px;
+  }
+
+  /* Search takes its own row on very small screens */
+  .search-container{
+    width: 100%;
+    order: 3;
+  }
+  .date-display{ order: 2; }
+}
+
+/* ---------- 3) DASHBOARD GRID ---------- */
+.dashboard-grid{ gap: clamp(14px, 3vw, 24px); }
+
+/* Keep row stacking comfortable */
+@media (max-width: 992px){
+  .dashboard-row{ gap: 14px; }
+}
+
+/* =========================================================
+   4) PREMIUM KPI / STATS CARDS (YOUR REQUEST)
+   Airy spacing + icons + responsive columns
+   ========================================================= */
+
+/* More breathing room between KPI cards */
+.kpi-grid{
+  gap: clamp(14px, 3.8vw, 26px) !important;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)) !important;
+}
+
+/* Bigger padding + nicer radius */
+.kpi-card{
+  padding: clamp(16px, 4vw, 22px) !important;
+  border-radius: clamp(18px, 4vw, 22px) !important;
+}
+
+/* Header row spacing */
+.kpi-header{
+  display:flex;
+  align-items:center;
+  gap: 12px;
+  margin-bottom: 12px !important;
+  opacity: .95;
+}
+
+.kpi-header i{
+  font-size: clamp(20px, 4.5vw, 26px) !important;
+  opacity: .9;
+}
+
+.kpi-label{
+  font-size: 11.5px !important;
+  letter-spacing: .12em;
+}
+
+/* Bigger number */
+.kpi-value{
+  font-size: clamp(26px, 6vw, 34px) !important;
+  font-weight: 800;
+  line-height: 1.15;
+  margin-bottom: 6px;
+}
+
+.kpi-sub{
+  font-size: 12.5px !important;
+  opacity: .9;
+}
+
+/* Phones: 1 card per row (no cramp) */
+@media (max-width: 560px){
+  .kpi-grid{ grid-template-columns: 1fr !important; }
+  .kpi-card{ min-height: 120px; }
+}
+
+/* Small tablets: 2 columns max */
+@media (min-width: 561px) and (max-width: 900px){
+  .kpi-grid{ grid-template-columns: repeat(2, 1fr) !important; }
+}
+
+/* Hover lift only on desktop */
+@media (hover:hover){
+  .kpi-card:hover{
+    transform: translateY(-3px);
+    box-shadow: 0 16px 38px rgba(15,23,42,.45);
+  }
+}
+
+/* ---------- 5) Filters: 1 column on phone ---------- */
+@media (max-width: 700px){
+  .inscriptions-top{
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .filters-grid{
+    grid-template-columns: 1fr !important;
+    gap: 10px;
+  }
+
+  .btn-add-inscription{
+    position: static !important;
+    display: inline-flex;
+    margin-bottom: 10px;
+    align-self: flex-start;
+  }
+
+  .filter-actions{
+    align-items: stretch;
+    justify-content: stretch;
+  }
+
+  .btn-filter{
+    width: 100%;
+    justify-content: center;
+  }
+
+  .export-buttons{
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+}
+
+/* ---------- 6) Tables: safe scroll + sticky header ---------- */
+.table-wrapper{
+  -webkit-overflow-scrolling: touch;
+  scrollbar-gutter: stable;
+}
+
+@media (max-width: 700px){
+  .table-modern{ font-size: 12.5px; }
+  .table-modern th,
+  .table-modern td{ padding: 8px 9px; }
+
+  .table-modern thead th{
+    position: sticky;
+    top: 0;
+    z-index: 2;
+  }
+
+  /* Presence table: avoid fixed squeeze */
+  .presence-table{ table-layout: auto; }
+  .status-pill{ min-width: 92px; font-size: 12.5px; }
+}
+
+/* ---------- 7) Forms: single column + full-width buttons ---------- */
+@media (max-width: 700px){
+  .form-section-grid{ grid-template-columns: 1fr; }
+
+  .form-field input,
+  .form-field select,
+  .form-field textarea{
+    padding: .55rem .75rem;
+    border-radius: .75rem;
+  }
+
+  .form-actions{
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .btn-primary,
+  .btn-secondary,
+  .btn-danger{
+    width: 100%;
+    text-align: center;
+    padding: .6rem .9rem;
+  }
+}
+
+/* ---------- 8) Toolbars: stack cleanly ---------- */
+@media (max-width: 700px){
+  .toolbar{
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .search-form{ width: 100%; }
+  .search-form input,
+  .search-form select{ width: 100%; }
+}
+
+/* ---------- 9) Safe-area for notched phones ---------- */
+@supports (padding: max(0px)){
+  .top-navbar{
+    padding-left: max(var(--az-pad-x), env(safe-area-inset-left));
+    padding-right: max(var(--az-pad-x), env(safe-area-inset-right));
+  }
+  .content-wrapper{
+    padding-left: max(var(--az-pad-x), env(safe-area-inset-left));
+    padding-right: max(var(--az-pad-x), env(safe-area-inset-right));
+    padding-bottom: max(calc(var(--az-pad-y) + 10px), env(safe-area-inset-bottom));
+  }
+}
+
+/* ---------- 10) Touch devices: remove hover-only shifts ---------- */
+@media (hover: none){
+  .nav-item:hover{ transform: none; }
+  .btn-primary:hover{ transform: none; }
+  .btn-filter:hover{ transform: none; }
+}
+/* =========================================================
+   FIX: INSCRIPTIONS STATS CARDS STILL CRAMPED (MOBILE)
+   Paste at END
+   ========================================================= */
+
+/* The stats row becomes a real responsive grid */
+.inscriptions-header .header-stats,
+.inscriptions-header .stats-grid,
+.header-stats{
+  display: grid !important;
+  gap: clamp(12px, 3.5vw, 20px) !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  align-items: stretch;
+}
+
+/* Card spacing + layout inside */
+.header-stats .stat-card,
+.stats-grid .stat-card,
+.stat-card{
+  padding: clamp(14px, 4vw, 18px) !important;
+  border-radius: clamp(16px, 4vw, 20px) !important;
+  min-height: 96px !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 12px !important;
+}
+
+/* Icon a bit larger */
+.stat-card .stat-icon,
+.stat-icon{
+  width: 44px !important;
+  height: 44px !important;
+  border-radius: 16px !important;
+  flex: 0 0 auto;
+}
+
+/* Text: prevent squeezing */
+.stat-card .stat-info{
+  min-width: 0; /* allows wrapping instead of overflow */
+}
+.stat-card .stat-value{
+  font-size: clamp(18px, 5.5vw, 26px) !important;
+  line-height: 1.1;
+}
+.stat-card .stat-label{
+  font-size: clamp(11px, 3.2vw, 13px) !important;
+  line-height: 1.2;
+  white-space: normal !important; /* allow wrap */
+}
+
+/* Phone: 1 column = big roomy cards */
+@media (max-width: 560px){
+  .inscriptions-header .header-stats,
+  .inscriptions-header .stats-grid,
+  .header-stats{
+    grid-template-columns: 1fr !important;
+  }
+}
+
+/* Small tablet: 2 columns */
+@media (min-width: 561px) and (max-width: 900px){
+  .inscriptions-header .header-stats,
+  .inscriptions-header .stats-grid,
+  .header-stats{
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+
+/* ======================================================================
+   12. FULL RESPONSIVE OPTIMIZATION
+   ====================================================================== */
+
+/* Make sure dashboard container and content adapt to all screen widths */
+.dashboard-container {
+    width: 100%;
+    overflow-x: hidden;
+}
+
+.modern-content {
+    min-width: 0; /* important for flex items in small screens */
+}
+
+/* Sidebar adjustments for tablet and mobile */
+@media (max-width: 1024px) {
+    .modern-sidebar {
+        width: 260px; /* same as desktop */
+        transform: translateX(-100%);
+        transition: transform 0.3s ease;
+        z-index: 1000;
+    }
+
+    .modern-sidebar.show {
+        transform: translateX(0);
+    }
+
+    .modern-content {
+        margin-left: 0;
+    }
+
+    .az-overlay {
+        display: block;
+    }
+}
+
+/* Stacking content on smaller screens */
+@media (max-width: 900px) {
+    .filters-grid,
+    .kpi-grid,
+    .finance-grid {
+        grid-template-columns: 1fr !important;
+    }
+
+    .dashboard-row {
+        grid-template-columns: 1fr !important;
+    }
+}
+
+/* Very small devices (phones) */
+@media (max-width: 700px) {
+    .top-navbar {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.8rem;
+    }
+
+    .toolbar-inscriptions,
+    .inscriptions-top,
+    .page-header-actions {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .export-group {
+        justify-content: flex-end;
+    }
+
+    /* Tables & cards scroll horizontally if needed */
+    .table-wrapper,
+    .content-card,
+    .card-table {
+        overflow-x: auto;
+    }
+}
+
+/* Make table cells wrap content gracefully */
+.table td,
+.table th,
+.table-modern td,
+.table-modern th {
+    word-break: break-word;
+    min-width: 80px;
+}
+
+/* =========================================================
+   FIX REQUESTED: remove “button cursor” from KPI/stat cards
+   (so they don’t look clickable)
+   ========================================================= */
+
+/* 1) Force normal cursor on non-clickable cards */
+.kpi-card,
+.header-stats .stat-card,
+.stats-grid .stat-card,
+.stat-card,
+.card,
+.card-large,
+.card-medium,
+.card-table {
+  cursor: default !important;
+}
+
+/* 2) Prevent “hand cursor” coming from children */
+.kpi-card *,
+.header-stats .stat-card *,
+.stat-card * {
+  cursor: inherit !important;
+}
+
+/* 3) Keep pointer ONLY for real interactive elements inside */
+.kpi-card a,
+.kpi-card button,
+.kpi-card [role="button"],
+.stat-card a,
+.stat-card button,
+.stat-card [role="button"] {
+  cursor: pointer !important;
+}
+
+/* 4) Remove hover lift/shadow (so it won’t feel like a button) */
+@media (hover:hover){
+  .kpi-card:hover,
+  .header-stats .stat-card:hover,
+  .stat-card:hover {
+    transform: none !important;
+    box-shadow: inherit !important;
+    filter: none !important;
+  }
+}
+/* Fix logout text color */
+.user-menu-logout,
+.logout-btn {
+  color: #b91c1c !important; /* strong red */
+}
+
+.user-menu-logout i,
+.logout-btn i {
+  color: #b91c1c !important;
+}
+
+/* =========================================================
+   FIX: Overlay must ONLY show when it has .show
+   ========================================================= */
+
+@media (max-width: 1024px) {
+  .az-overlay {
+    display: none !important;         /* override your display:block */
+    opacity: 0 !important;
+    pointer-events: none !important;
+  }
+
+  .az-overlay.show {
+    display: block !important;        /* only when sidebar is open */
+    opacity: 1 !important;
+    pointer-events: auto !important;
+  }
+}
+
+
+
+/* =========================================================
+   GLOBAL KPI UX (AUTO)
+   - Clickable KPI = <a class="kpi-card">...</a>
+   - Info KPI      = <div class="kpi-card">...</div>
+   ========================================================= */
+
+/* Default = informational */
+.kpi-card { cursor: default; }
+
+/* If the card itself is a link, it's clickable */
+a.kpi-card { cursor: pointer; text-decoration: none; }
+
+/* Only clickable KPI cards get hover lift */
+@media (hover:hover){
+  a.kpi-card:hover{
+    transform: translateY(-3px);
+    box-shadow: 0 18px 42px rgba(15, 23, 42, 0.55);
+    filter: brightness(1.03);
+  }
+
+  /* Non-clickable KPI cards keep their shadow and do NOT animate */
+  .kpi-card:not(a):hover{
+    transform: none !important;
+    filter: none !important;
+    /* keep your original kpi shadow (adjust if yours is different) */
+    box-shadow: 0 10px 30px rgba(15, 23, 42, 0.4) !important;
+  }
+}
+
+/* Keyboard focus on clickable KPI cards */
+a.kpi-card:focus-visible{
+  outline: 3px solid rgba(99, 102, 241, 0.55);
+  outline-offset: 3px;
+  border-radius: inherit;
+}
+/* =========================================================
+   KPI CLICKABLE vs INFO (GLOBAL FIX)
+   Works for:
+   1) <a class="kpi-card">...</a>
+   2) <a href="..."><div class="kpi-card">...</div></a>
+   ========================================================= */
+
+/* Clickable KPI: pointer */
+a.kpi-card,
+a .kpi-card{
+  cursor: pointer !important;
+  text-decoration: none;
+}
+
+/* Info KPI: default cursor */
+.kpi-card{
+  cursor: default !important;
+}
+
+/* Hover behavior */
+@media (hover:hover){
+
+  /* ✅ Clickable KPIs: keep hover animation (lift + stronger shadow) */
+  a.kpi-card:hover,
+  a:hover .kpi-card{
+    transform: translateY(-3px) !important;
+    box-shadow: 0 18px 42px rgba(15, 23, 42, 0.55) !important;
+    filter: brightness(1.03) !important;
+  }
+
+  /* ✅ Non-clickable KPIs: NO hover animation, KEEP the normal shadow */
+  .kpi-card:hover{
+    transform: none !important;
+    filter: none !important;
+    box-shadow: 0 10px 30px rgba(15, 23, 42, 0.4) !important;
+  }
+}
+
+/* Keyboard focus (accessibility) for clickable KPIs */
+a.kpi-card:focus-visible,
+a:focus-visible .kpi-card{
+  outline: 3px solid rgba(99, 102, 241, 0.55);
+  outline-offset: 3px;
+  border-radius: 18px;
+}
+
+/* ============================
+   STEP 1 — Make ONLY "Impayés" look clickable
+   ============================ */
+
+/* 1) Default KPI: NOT clickable */
+.header-stats .stat-card {
+  cursor: default;
+}
+
+/* 2) Clickable KPI: looks like a link */
+.header-stats .stat-card.action-kpi {
+  cursor: pointer;
+  transform: translateY(0);
+  outline: none;
+}
+
+/* Stronger hover only for the clickable KPI */
+.header-stats .stat-card.action-kpi:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 22px 52px rgba(15,23,42,0.95);
+}
+
+/* Add a subtle "CTA ring" + shine so user understands it's actionable */
+.header-stats .stat-card.action-kpi::before {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  background: linear-gradient(135deg, rgba(249,115,22,0.9), rgba(250,204,21,0.9));
+  filter: blur(10px);
+  opacity: 0;
+  transition: opacity .18s ease;
+  z-index: 0;
+}
+
+/* keep content above glow */
+.header-stats .stat-card.action-kpi > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* glow on hover/focus */
+.header-stats .stat-card.action-kpi:hover::before,
+.header-stats .stat-card.action-kpi:focus-visible::before {
+  opacity: .35;
+}
+
+/* 3) Add "Voir" label only on clickable KPI */
+.header-stats .stat-card.action-kpi .stat-action {
+  color: #facc15;
+  opacity: 0.9;
+}
+
+.header-stats .stat-card.action-kpi .stat-action::after {
+  content: "Voir";
+  margin-left: 8px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: #fde68a;
+}
+
+/* 4) Keyboard accessibility */
+.header-stats .stat-card.action-kpi:focus-visible {
+  box-shadow: 0 0 0 3px rgba(250,204,21,0.35), 0 18px 40px rgba(15,23,42,0.9);
+}
+

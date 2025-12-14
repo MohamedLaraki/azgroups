@@ -1,0 +1,87 @@
+{% extends 'base.html' %}
+{% block title %}{% if object %}Modifier le parent{% else %}Ajouter un parent{% endif %} - AZ GROUPS{% endblock %}
+{% block page_title %}{% if object %}Modifier un parent{% else %}Ajouter un parent{% endif %}{% endblock %}
+
+{% block content %}
+
+<div class="page-header-actions">
+    <div class="page-header-left">
+        <h3 class="page-subtitle">
+            {% if object %}Mise à jour des informations du responsable légal{% else %}Créer un nouveau responsable légal{% endif %}
+        </h3>
+        <p class="page-description">
+            Renseigne les informations d’identité et les coordonnées afin de pouvoir contacter les parents à tout moment.
+        </p>
+    </div>
+</div>
+
+<div class="card">
+    <form method="post" class="form-grid">
+        {% csrf_token %}
+
+        <div class="form-section">
+            <h4 class="form-section-title">Informations générales</h4>
+            <div class="form-section-grid">
+                <div class="form-field">
+                    {{ form.civilite.label_tag }}
+                    {{ form.civilite }}
+                </div>
+                <div class="form-field">
+                    {{ form.nom.label_tag }}
+                    {{ form.nom }}
+                </div>
+                <div class="form-field">
+                    {{ form.prenom.label_tag }}
+                    {{ form.prenom }}
+                </div>
+                <div class="form-field">
+                    {{ form.type_responsable.label_tag }}
+                    {{ form.type_responsable }}
+                </div>
+                <div class="form-field">
+                    {{ form.profession.label_tag }}
+                    {{ form.profession }}
+                </div>
+            </div>
+        </div>
+
+        <div class="form-section">
+            <h4 class="form-section-title">Coordonnées</h4>
+            <div class="form-section-grid">
+                <div class="form-field">
+                    {{ form.telephone1.label_tag }}
+                    {{ form.telephone1 }}
+                </div>
+                <div class="form-field">
+                    {{ form.telephone2.label_tag }}
+                    {{ form.telephone2 }}
+                </div>
+                <div class="form-field">
+                    {{ form.email.label_tag }}
+                    {{ form.email }}
+                </div>
+                <div class="form-field form-field-full">
+                    {{ form.adresse.label_tag }}
+                    {{ form.adresse }}
+                </div>
+            </div>
+        </div>
+
+        {% if form.non_field_errors %}
+            <div class="form-errors">
+                {{ form.non_field_errors }}
+            </div>
+        {% endif %}
+
+        <div class="form-actions">
+            <a href="{% url 'parents:liste_parents' %}" class="btn-secondary">
+                Annuler
+            </a>
+            <button type="submit" class="btn-gradient">
+                {% if object %}<i class="fas fa-save"></i> Mettre à jour{% else %}<i class="fas fa-check"></i> Enregistrer{% endif %}
+            </button>
+        </div>
+    </form>
+</div>
+
+{% endblock %}

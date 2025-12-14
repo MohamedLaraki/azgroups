@@ -1,0 +1,77 @@
+{% extends 'base.html' %}
+
+{% block title %}Inscriptions avec impayés - AZ{% endblock %}
+
+{% block content %}
+<div style="
+    display:flex;
+    align-items:center;
+    gap:20px;   /* 👈 ajoute l’espace ici */
+    margin-bottom:1rem;
+">
+    <a href="{% url 'paiements:liste_paiements' %}"
+       style="
+           background:linear-gradient(90deg,#6366f1,#ec4899);
+           color:white;
+           padding:6px 14px;
+           border-radius:8px;
+           text-decoration:none;
+           font-size:0.85rem;
+           box-shadow:0 3px 12px rgba(0,0,0,0.15);
+       ">
+        ← Retour aux paiements
+    </a>
+
+    <h1 style="margin:0;">Inscriptions avec impayés</h1>
+</div>
+
+
+<div class="toolbar">
+    <form method="get" class="search-form">
+        <input type="text" name="q"
+               placeholder="Rechercher élève..."
+               value="{{ request.GET.q }}">
+        <button type="submit">Filtrer</button>
+    </form>
+</div>
+
+<div class="card">
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Élève</th>
+                <th>Année</th>
+                <th>Groupe</th>
+                <th>Frais scolarité</th>
+                <th>Montant payé</th>
+                <th>Reste</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for ins in inscriptions %}
+            <tr>
+                <td>{{ ins.eleve }}</td>
+                <td>{{ ins.annee_scolaire }}</td>
+                <td>{{ ins.groupe }}</td>
+                <td>{{ ins.frais_scolarite }} MAD</td>
+                <td>{{ ins.montant_paye }} MAD</td>
+                <td>
+                    <span class="badge badge-warning">
+                        {{ ins.reste_a_payer }} MAD
+                    </span>
+                </td>
+                <td>
+                    <a href="{% url 'paiements:ajouter_paiement' %}?inscription={{ ins.id }}"
+                       class="btn-sm btn-edit">
+                        Ajouter un paiement
+                    </a>
+                </td>
+            </tr>
+        {% empty %}
+            <tr><td colspan="7">Aucun impayé 🎉</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

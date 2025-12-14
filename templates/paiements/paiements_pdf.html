@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Liste des paiements</title>
+    <style>
+        body {
+            font-family: DejaVu Sans, sans-serif;
+            font-size: 11px;
+        }
+        h1 {
+            text-align: center;
+            margin-bottom: 15px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        th, td {
+            border: 1px solid #444;
+            padding: 4px 6px;
+        }
+        th {
+            background: #eee;
+        }
+    </style>
+</head>
+<body>
+<h1>Paiements</h1>
+
+<table>
+    <thead>
+    <tr>
+        <th>Élève</th>
+        <th>Date</th>
+        <th>Montant</th>
+        <th>Mode</th>
+        <th>Référence</th>
+    </tr>
+    </thead>
+    <tbody>
+    {% for p in paiements %}
+        <tr>
+            <td>{{ p.inscription.eleve }}</td>
+            <td>{{ p.date_paiement|date:"d/m/Y" }}</td>
+            <td>{{ p.montant }} MAD</td>
+            <td>{{ p.mode_paiement }}</td>
+            <td>{{ p.reference|default:"-" }}</td>
+        </tr>
+    {% empty %}
+        <tr>
+            <td colspan="5">Aucun paiement.</td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+
+</body>
+</html>

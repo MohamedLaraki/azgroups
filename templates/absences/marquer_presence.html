@@ -1,0 +1,992 @@
+{% extends 'base.html' %}
+
+{% block title %}Présences - AZ GROUPS{% endblock %}
+{% block page_title %}Gestion des présences{% endblock %}
+{% block current_page %}Présences{% endblock %}
+
+{% block content %}
+<div class="presence-management">
+
+    <!-- Filtres modernes -->
+    <div class="filters-modern" style="margin-bottom: 24px;">
+        <form method="get" class="presence-filter-card">
+            <div class="presence-filter-header">
+                <i class="fas fa-filter"></i>
+                <h3>Filtrer les présences</h3>
+            </div>
+            <div class="presence-filter-grid">
+                <div class="presence-filter-group">
+                    <label class="presence-filter-label">
+                        <i class="far fa-calendar"></i>
+                        Date
+                    </label>
+                    <div class="date-input-wrapper">
+                        <input type="date"
+                               name="date"
+                               value="{{ selected_date|date:'Y-m-d' }}"
+                               class="modern-date-input">
+                    </div>
+                </div>
+
+                <div class="presence-filter-group">
+                    <label class="presence-filter-label">
+                        <i class="fas fa-users"></i>
+                        Groupe
+                    </label>
+                    <select name="groupe" class="modern-select">
+                        <option value="">Sélectionner un groupe</option>
+                        {% for g in groupes %}
+                            <option value="{{ g.id }}"
+                                    {% if selected_groupe_id == g.id|stringformat:"s" %}selected{% endif %}>
+                                {{ g.niveau.nom }} - {{ g.nom }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="presence-filter-actions">
+                    <button type="submit" class="presence-btn-primary">
+                        <i class="fas fa-search"></i>
+                        Charger les présences
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    {% if inscriptions %}
+    <!-- Statistiques rapides -->
+    <div class="presence-stats-card">
+        <div class="stat-item">
+            <div class="stat-icon present">
+                <i class="fas fa-check-circle"></i>
+            </div>
+            <div class="stat-info">
+                <span class="stat-value">{{ inscriptions|length }}</span>
+                <span class="stat-label">Élèves total</span>
+            </div>
+        </div>
+        <div class="stat-item">
+            <div class="stat-icon present">
+                <i class="fas fa-user-check"></i>
+            </div>
+            <div class="stat-info">
+                <span class="stat-value" id="present-count">0</span>
+                <span class="stat-label">Présents</span>
+            </div>
+        </div>
+        <div class="stat-item">
+            <div class="stat-icon absent">
+                <i class="fas fa-user-times"></i>
+            </div>
+            <div class="stat-info">
+                <span class="stat-value" id="absent-count">0</span>
+                <span class="stat-label">Absents</span>
+            </div>
+        </div>
+        <div class="stat-item">
+            <div class="stat-icon late">
+                <i class="fas fa-clock"></i>
+            </div>
+            <div class="stat-info">
+                <span class="stat-value" id="late-count">0</span>
+                <span class="stat-label">Retards</span>
+            </div>
+        </div>
+        <div class="stat-item">
+            <div class="stat-icon excused">
+                <i class="fas fa-file-medical"></i>
+            </div>
+            <div class="stat-info">
+                <span class="stat-value" id="excused-count">0</span>
+                <span class="stat-label">Excusés</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Formulaire de présence -->
+    <form method="post" class="presence-form-modern">
+        {% csrf_token %}
+        <input type="hidden" name="date" value="{{ selected_date|date:'Y-m-d' }}">
+        <input type="hidden" name="groupe_id" value="{{ selected_groupe_id }}">
+
+        <div class="presence-table-container">
+            <div class="table-header-modern">
+                <div class="header-legend">
+                    <div class="legend-item">
+                        <span class="legend-dot present"></span>
+                        Présent
+                    </div>
+                    <div class="legend-item">
+                        <span class="legend-dot absent"></span>
+                        Absent
+                    </div>
+                    <div class="legend-item">
+                        <span class="legend-dot late"></span>
+                        Retard
+                    </div>
+                    <div class="legend-item">
+                        <span class="legend-dot excused"></span>
+                        Excusé
+                    </div>
+                </div>
+                <div class="header-actions">
+                    <button type="button" class="presence-btn-secondary" id="select-all-present">
+                        <i class="fas fa-check-double"></i>
+                        Tout marquer présent
+                    </button>
+                    <button type="button" class="presence-btn-secondary" id="reset-all">
+                        <i class="fas fa-redo"></i>
+                        Réinitialiser
+                    </button>
+                </div>
+            </div>
+
+            <div class="students-presence-list">
+                {% for insc in inscriptions %}
+                {% with pres=insc.presences.all|dictsortreversed:"date"|first %}
+                <div class="student-presence-item" data-student-id="{{ insc.id }}">
+                    <div class="student-info-card">
+                        <div class="student-avatar">
+                            <i class="fas fa-user-graduate"></i>
+                        </div>
+                        <div class="student-details">
+                            <h4 class="student-name">{{ insc.eleve }}</h4>
+                            <div class="student-meta">
+                                <span class="meta-item">
+                                    <i class="fas fa-id-card"></i>
+                                    ID: {{ insc.eleve.id|stringformat:"04d" }}
+                                </span>
+                                <span class="meta-item">
+                                    <i class="fas fa-phone"></i>
+                                    {{ insc.eleve.telephone|default:"Non renseigné" }}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="presence-options">
+                        <!-- Présent -->
+                        <label class="presence-option present-option">
+                            <input type="radio"
+                                   name="statut_{{ insc.id }}"
+                                   value="P"
+                                   class="presence-radio"
+                                   {% if pres and pres.statut == 'P' %}checked{% endif %}>
+                            <div class="option-content">
+                                <i class="fas fa-check-circle"></i>
+                                <span>Présent</span>
+                            </div>
+                        </label>
+
+                        <!-- Absent -->
+                        <label class="presence-option absent-option">
+                            <input type="radio"
+                                   name="statut_{{ insc.id }}"
+                                   value="A"
+                                   class="presence-radio"
+                                   {% if pres and pres.statut == 'A' %}checked{% endif %}>
+                            <div class="option-content">
+                                <i class="fas fa-times-circle"></i>
+                                <span>Absent</span>
+                            </div>
+                        </label>
+
+                        <!-- Retard -->
+                        <label class="presence-option late-option">
+                            <input type="radio"
+                                   name="statut_{{ insc.id }}"
+                                   value="R"
+                                   class="presence-radio"
+                                   {% if pres and pres.statut == 'R' %}checked{% endif %}>
+                            <div class="option-content">
+                                <i class="fas fa-clock"></i>
+                                <span>Retard</span>
+                            </div>
+                        </label>
+
+                        <!-- Excusé -->
+                        <label class="presence-option excused-option">
+                            <input type="radio"
+                                   name="statut_{{ insc.id }}"
+                                   value="E"
+                                   class="presence-radio"
+                                   {% if pres and pres.statut == 'E' %}checked{% endif %}>
+                            <div class="option-content">
+                                <i class="fas fa-file-medical"></i>
+                                <span>Excusé</span>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+                {% endwith %}
+                {% endfor %}
+            </div>
+
+            <div class="presence-form-footer">
+                <div class="footer-info">
+                    <span class="info-text">
+                        <i class="fas fa-info-circle"></i>
+                        {{ inscriptions|length }} élève(s) à gérer pour le {{ selected_date|date:"d/m/Y" }}
+                    </span>
+                </div>
+                <div class="footer-actions">
+                    <button type="button" class="presence-btn-secondary" onclick="history.back()">
+                        <i class="fas fa-arrow-left"></i>
+                        Retour
+                    </button>
+                    <button type="submit" class="presence-btn-success">
+                        <i class="fas fa-save"></i>
+                        Enregistrer la feuille de présence
+                    </button>
+                </div>
+            </div>
+        </div>
+    </form>
+
+    {% else %}
+    <!-- État vide -->
+    <div class="empty-state">
+        <div class="empty-icon">
+            <i class="fas fa-clipboard-list"></i>
+        </div>
+        <h3>Aucune donnée à afficher</h3>
+        <p class="empty-text">
+            Sélectionnez une date et un groupe pour afficher les élèves.
+        </p>
+        <div class="empty-actions">
+            <a href="{% url 'core:liste_groupes' %}" class="presence-btn-primary">
+                <i class="fas fa-users"></i>
+                Voir tous les groupes
+            </a>
+        </div>
+    </div>
+    {% endif %}
+
+</div>
+
+<!-- Styles spécifiques à la page présences -->
+<style>
+.presence-management {
+    padding: 20px;
+}
+
+/* Filtres */
+.presence-management .presence-filter-card {
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+    padding: 24px;
+    margin-bottom: 24px;
+}
+
+.presence-management .presence-filter-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 24px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid #e9ecef;
+}
+
+.presence-management .presence-filter-header h3 {
+    margin: 0;
+    color: #2d3436;
+    font-size: 1.2rem;
+}
+
+.presence-management .presence-filter-header i {
+    color: #6a11cb;
+    font-size: 1.2rem;
+}
+
+.presence-management .presence-filter-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 20px;
+    align-items: end;
+}
+
+.presence-management .presence-filter-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.presence-management .presence-filter-label {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: #495057;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.presence-management .presence-filter-label i {
+    color: #6c757d;
+    font-size: 0.9rem;
+}
+
+.presence-management .modern-date-input,
+.presence-management .modern-select {
+    padding: 12px 16px;
+    border: 1px solid #dee2e6;
+    border-radius: 8px;
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+    color: #495057;
+    background: white;
+    transition: all 0.3s ease;
+    width: 100%;
+}
+
+.presence-management .modern-date-input:focus,
+.presence-management .modern-select:focus {
+    outline: none;
+    border-color: #6a11cb;
+    box-shadow: 0 0 0 3px rgba(106, 17, 203, 0.1);
+}
+
+.presence-management .presence-filter-actions {
+    display: flex;
+    align-items: flex-end;
+    height: 100%;
+}
+
+.presence-management .presence-btn-primary {
+    background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%);
+    color: white;
+    border: none;
+    padding: 14px 24px;
+    border-radius: 8px;
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    transition: all 0.3s ease;
+    white-space: nowrap;
+}
+
+.presence-management .presence-btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 12px rgba(106, 17, 203, 0.2);
+}
+
+/* Stats */
+.presence-management .presence-stats-card {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+.presence-management .stat-item {
+    background: white;
+    border-radius: 12px;
+    padding: 20px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+    transition: transform 0.3s ease;
+}
+
+.presence-management .stat-item:hover {
+    transform: translateY(-2px);
+}
+
+.presence-management .stat-icon {
+    width: 56px;
+    height: 56px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    color: white;
+}
+
+.presence-management .stat-icon.present { background: linear-gradient(135deg, #51cf66 0%, #40c057 100%); }
+.presence-management .stat-icon.absent { background: linear-gradient(135deg, #ff6b6b 0%, #fa5252 100%); }
+.presence-management .stat-icon.late { background: linear-gradient(135deg, #ffd43b 0%, #fcc419 100%); }
+.presence-management .stat-icon.excused { background: linear-gradient(135deg, #74c0fc 0%, #4dabf7 100%); }
+
+.presence-management .stat-info {
+    display: flex;
+    flex-direction: column;
+}
+
+.presence-management .stat-value {
+    font-size: 28px;
+    font-weight: 700;
+    color: #2d3436;
+    line-height: 1;
+}
+
+.presence-management .stat-label {
+    font-size: 12px;
+    color: #6c757d;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-top: 4px;
+}
+
+/* Bloc présence */
+.presence-management .presence-table-container {
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+    overflow: hidden;
+    margin-bottom: 24px;
+}
+
+.presence-management .table-header-modern {
+    padding: 20px 24px;
+    background: #f8f9fa;
+    border-bottom: 1px solid #e9ecef;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 16px;
+}
+
+.presence-management .header-legend {
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+}
+
+.presence-management .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    color: #495057;
+}
+
+.presence-management .legend-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    display: inline-block;
+}
+
+.presence-management .legend-dot.present { background-color: #51cf66; }
+.presence-management .legend-dot.absent { background-color: #ff6b6b; }
+.presence-management .legend-dot.late { background-color: #ffd43b; }
+.presence-management .legend-dot.excused { background-color: #74c0fc; }
+
+.presence-management .header-actions {
+    display: flex;
+    gap: 12px;
+}
+
+.presence-management .presence-btn-secondary {
+    background: #e9ecef;
+    color: #495057;
+    border: 1px solid #dee2e6;
+    padding: 10px 16px;
+    border-radius: 6px;
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.3s ease;
+}
+
+.presence-management .presence-btn-secondary:hover {
+    background: #dee2e6;
+    transform: translateY(-1px);
+}
+
+/* Liste élèves */
+.presence-management .students-presence-list {
+    padding: 0;
+}
+
+.presence-management .student-presence-item {
+    padding: 20px 24px;
+    border-bottom: 1px solid #e9ecef;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    transition: background-color 0.3s ease;
+}
+
+.presence-management .student-presence-item:hover {
+    background-color: #f8f9fa;
+}
+
+.presence-management .student-presence-item:last-child {
+    border-bottom: none;
+}
+
+.presence-management .student-info-card {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex: 1;
+}
+
+.presence-management .student-avatar {
+    width: 56px;
+    height: 56px;
+    background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%);
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 24px;
+}
+
+.presence-management .student-name {
+    margin: 0 0 8px 0;
+    color: #2d3436;
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.presence-management .student-meta {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+
+.presence-management .meta-item {
+    font-size: 13px;
+    color: #6c757d;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+/* Options de présence */
+.presence-management .presence-options {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.presence-management .presence-option {
+    cursor: pointer;
+    border: 2px solid transparent;
+    border-radius: 8px;
+    padding: 10px 16px;
+    min-width: 100px;
+    text-align: center;
+    transition: all 0.3s ease;
+    background: white;
+    position: relative;
+}
+
+.presence-management .presence-option:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+}
+
+.presence-management .presence-radio {
+    position: absolute;
+    opacity: 0;
+    cursor: pointer;
+}
+
+.presence-management .option-content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+}
+
+.presence-management .option-content i {
+    font-size: 20px;
+}
+
+.presence-management .option-content span {
+    font-size: 13px;
+    font-weight: 500;
+}
+
+/* couleurs de base */
+.presence-management .present-option {
+    color: #2b8a3e;
+    border-color: #c3e6cb;
+    background: #ebfbee;
+}
+.presence-management .present-option .option-content i {
+    color: #51cf66;
+}
+
+.presence-management .absent-option {
+    color: #c92a2a;
+    border-color: #f5c6cb;
+    background: #ffe3e3;
+}
+.presence-management .absent-option .option-content i {
+    color: #ff6b6b;
+}
+
+.presence-management .late-option {
+    color: #e67700;
+    border-color: #ffeeba;
+    background: #fff3bf;
+}
+.presence-management .late-option .option-content i {
+    color: #ffd43b;
+}
+
+.presence-management .excused-option {
+    color: #1864ab;
+    border-color: #b3d7ff;
+    background: #d0ebff;
+}
+.presence-management .excused-option .option-content i {
+    color: #74c0fc;
+}
+
+/* Sélection */
+.presence-management .presence-option input:checked {
+    display: none;
+}
+.presence-management .presence-option input:checked ~ .option-content {
+    color: white;
+}
+
+.presence-management .present-option input:checked ~ .option-content {
+    background: #51cf66;
+    padding: 10px 16px;
+    border-radius: 6px;
+    margin: -10px -16px;
+}
+.presence-management .absent-option input:checked ~ .option-content {
+    background: #ff6b6b;
+    padding: 10px 16px;
+    border-radius: 6px;
+    margin: -10px -16px;
+}
+.presence-management .late-option input:checked ~ .option-content {
+    background: #ffd43b;
+    padding: 10px 16px;
+    border-radius: 6px;
+    margin: -10px -16px;
+    color: #212529;
+}
+.presence-management .excused-option input:checked ~ .option-content {
+    background: #74c0fc;
+    padding: 10px 16px;
+    border-radius: 6px;
+    margin: -10px -16px;
+}
+
+/* Footer */
+.presence-management .presence-form-footer {
+    padding: 20px 24px;
+    background: #f8f9fa;
+    border-top: 1px solid #e9ecef;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 16px;
+}
+
+.presence-management .info-text {
+    color: #495057;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.presence-management .info-text i {
+    color: #6a11cb;
+}
+
+.presence-management .footer-actions {
+    display: flex;
+    gap: 12px;
+}
+
+.presence-management .presence-btn-success {
+    background: linear-gradient(135deg, #51cf66 0%, #40c057 100%);
+    color: white;
+    border: none;
+    padding: 14px 28px;
+    border-radius: 8px;
+    font-family: 'Inter', sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    transition: all 0.3s ease;
+}
+
+.presence-management .presence-btn-success:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 12px rgba(81, 207, 102, 0.3);
+}
+
+/* Empty state */
+.presence-management .empty-state {
+    text-align: center;
+    padding: 60px 20px;
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+}
+
+.presence-management .empty-icon {
+    width: 80px;
+    height: 80px;
+    background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 24px;
+}
+
+.presence-management .empty-icon i {
+    font-size: 36px;
+    color: #6c757d;
+}
+
+.presence-management .empty-state h3 {
+    color: #2d3436;
+    margin-bottom: 12px;
+}
+
+.presence-management .empty-text {
+    color: #6c757d;
+    margin-bottom: 32px;
+    font-size: 16px;
+}
+
+/* Responsive */
+@media (max-width: 992px) {
+    .presence-management .presence-filter-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .presence-management .presence-stats-card {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .presence-management .student-presence-item {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 20px;
+    }
+
+    .presence-management .presence-options {
+        width: 100%;
+        justify-content: center;
+    }
+
+    .presence-management .presence-option {
+        flex: 1;
+        min-width: 80px;
+    }
+}
+
+@media (max-width: 768px) {
+    .presence-management .presence-stats-card {
+        grid-template-columns: 1fr;
+    }
+
+    .presence-management .presence-option {
+        flex: 1 1 calc(50% - 8px);
+    }
+
+    .presence-management .footer-actions {
+        width: 100%;
+    }
+
+    .presence-management .presence-btn-success,
+    .presence-management .presence-btn-secondary {
+        flex: 1;
+        justify-content: center;
+    }
+}
+</style>
+
+<!-- JS spécifique présence -->
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const presenceRadios = document.querySelectorAll('.presence-management .presence-radio');
+    const selectAllBtn = document.getElementById('select-all-present');
+    const resetAllBtn = document.getElementById('reset-all');
+
+    updateCounters();
+
+    presenceRadios.forEach(radio => {
+        radio.addEventListener('change', function() {
+            updateCounters();
+            const label = this.closest('.presence-option');
+            if (label) {
+                label.style.transform = 'scale(0.95)';
+                setTimeout(() => { label.style.transform = ''; }, 150);
+            }
+        });
+    });
+
+    if (selectAllBtn) {
+        selectAllBtn.addEventListener('click', function() {
+            document.querySelectorAll('.presence-management .presence-radio[value="P"]').forEach(radio => {
+                radio.checked = true;
+                radio.dispatchEvent(new Event('change'));
+            });
+            smallButtonFeedback(this);
+            showNotification('Tous les élèves marqués comme présents', 'success');
+        });
+    }
+
+    if (resetAllBtn) {
+        resetAllBtn.addEventListener('click', function() {
+            if (confirm('Voulez-vous réinitialiser toutes les présences ?')) {
+                document.querySelectorAll('.presence-management .presence-radio').forEach(radio => {
+                    radio.checked = false;
+                });
+                updateCounters();
+                smallButtonFeedback(this);
+                showNotification('Présences réinitialisées', 'info');
+            }
+        });
+    }
+
+    function updateCounters() {
+        let present = 0, absent = 0, late = 0, excused = 0;
+
+        document.querySelectorAll('.presence-management .presence-radio:checked').forEach(radio => {
+            switch (radio.value) {
+                case 'P': present++; break;
+                case 'A': absent++; break;
+                case 'R': late++; break;
+                case 'E': excused++; break;
+            }
+        });
+
+        const presentCount = document.getElementById('present-count');
+        const absentCount = document.getElementById('absent-count');
+        const lateCount = document.getElementById('late-count');
+        const excusedCount = document.getElementById('excused-count');
+
+        if (presentCount) presentCount.textContent = present;
+        if (absentCount) absentCount.textContent = absent;
+        if (lateCount) lateCount.textContent = late;
+        if (excusedCount) excusedCount.textContent = excused;
+    }
+
+    function smallButtonFeedback(btn) {
+        btn.style.transform = 'scale(0.95)';
+        setTimeout(() => { btn.style.transform = ''; }, 150);
+    }
+
+    function showNotification(message, type = 'info') {
+        const notification = document.createElement('div');
+        notification.innerHTML = `
+            <i class="fas fa-${type === 'success' ? 'check-circle' : (type === 'error' ? 'times-circle' : 'info-circle')}"></i>
+            <span>${message}</span>
+            <button class="notification-close">&times;</button>
+        `;
+        notification.style.cssText = `
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: ${type === 'success' ? '#51cf66' :
+                         type === 'error' ? '#ff6b6b' : '#74c0fc'};
+            color: white;
+            padding: 16px 24px;
+            border-radius: 8px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+            z-index: 9999;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            max-width: 400px;
+            font-family: 'Inter', sans-serif;
+            animation: slideIn 0.3s ease forwards;
+        `;
+
+        document.body.appendChild(notification);
+
+        notification.querySelector('.notification-close').addEventListener('click', function() {
+            notification.style.animation = 'slideOut 0.3s ease forwards';
+            setTimeout(() => notification.remove(), 300);
+        });
+
+        setTimeout(() => {
+            if (notification.parentNode) {
+                notification.style.animation = 'slideOut 0.3s ease forwards';
+                setTimeout(() => notification.remove(), 300);
+            }
+        }, 5000);
+    }
+
+    const animStyle = document.createElement('style');
+    animStyle.textContent = `
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        @keyframes slideOut {
+            from { transform: translateX(0); opacity: 1; }
+            to { transform: translateX(100%); opacity: 0; }
+        }
+        .notification-close {
+            background: transparent;
+            border: none;
+            color: white;
+            font-size: 20px;
+            cursor: pointer;
+            margin-left: auto;
+            padding: 0;
+            width: 24px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0.8;
+            transition: opacity 0.2s ease;
+        }
+        .notification-close:hover {
+            opacity: 1;
+        }
+    `;
+    document.head.appendChild(animStyle);
+
+    const saveForm = document.querySelector('.presence-management .presence-form-modern');
+    if (saveForm) {
+        saveForm.addEventListener('submit', function(e) {
+            const anyChecked = document.querySelector('.presence-management .presence-radio:checked');
+            if (!anyChecked) {
+                e.preventDefault();
+                showNotification('Veuillez sélectionner au moins une présence avant d\'enregistrer', 'error');
+                return;
+            }
+
+            const submitBtn = this.querySelector('button[type="submit"]');
+            if (submitBtn) {
+                const originalText = submitBtn.innerHTML;
+                submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Enregistrement...';
+                submitBtn.disabled = true;
+
+                setTimeout(() => {
+                    submitBtn.innerHTML = originalText;
+                    submitBtn.disabled = false;
+                }, 5000);
+            }
+        });
+    }
+});
+</script>
+{% endblock %}

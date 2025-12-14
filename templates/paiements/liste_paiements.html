@@ -1,0 +1,1287 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Paiements - AZ GROUPS{% endblock %}
+{% block page_title %}Gestion des paiements{% endblock %}
+{% block current_page %}Paiements{% endblock %}
+
+{% block content %}
+<div class="payments-dashboard">
+
+    <!-- En-tête avec statistiques -->
+    <div class="payments-header">
+        <div class="header-content">
+            <h1><i class="fas fa-credit-card"></i> Gestion des paiements</h1>
+            <p class="subtitle">Suivez et gérez tous les paiements des élèves</p>
+        </div>
+        
+        <div class="header-stats">
+            <div class="stat-card total">
+                <div class="stat-icon">
+                    <i class="fas fa-money-bill-wave"></i>
+                </div>
+                <div class="stat-info">
+                    <span class="stat-value">{{ total_paiements|default:"0" }} MAD</span>
+                    <span class="stat-label">Total perçu</span>
+                </div>
+            </div>
+            
+            <a href="{% url 'paiements:liste_impayes' %}" class="stat-card overdue action-kpi">
+
+                <div class="stat-icon">
+                    <i class="fas fa-exclamation-triangle"></i>
+                </div>
+                <div class="stat-info">
+                    <span class="stat-value">{{ nb_impayes }}</span>
+                    <span class="stat-label">Impayés</span>
+                </div>
+                <div class="stat-action">
+                    <i class="fas fa-arrow-right"></i>
+                </div>
+            </a>
+        </div>
+    </div>
+
+    <!-- Filtres avancés -->
+    <div class="modern-filters">
+        <form method="get" class="filter-form">
+            <div class="filter-grid">
+                <!-- Recherche -->
+                <div class="filter-group">
+                    <label class="filter-label">
+                        <i class="fas fa-search"></i>
+                        Recherche
+                    </label>
+                    <div class="search-wrapper">
+                        <input type="text" 
+                               name="q" 
+                               value="{{ q|default:'' }}"
+                               placeholder="Élève, référence, téléphone..."
+                               class="search-input">
+                        <i class="fas fa-search search-icon"></i>
+                    </div>
+                </div>
+
+                <!-- Mois -->
+                <div class="filter-group">
+                    <label class="filter-label">
+                        <i class="far fa-calendar-alt"></i>
+                        Mois
+                    </label>
+                    <input type="month" 
+                           name="mois" 
+                           value="{{ mois }}"
+                           class="date-input">
+                </div>
+
+                <!-- Niveau -->
+                <div class="filter-group">
+                    <label class="filter-label">
+                        <i class="fas fa-layer-group"></i>
+                        Niveau
+                    </label>
+                    <select name="niveau" class="select-input">
+                        <option value="">Tous les niveaux</option>
+                        {% for n in niveaux %}
+                            <option value="{{ n.id }}"
+                                    {% if n.id|stringformat:"s" == niveau_selected %}selected{% endif %}>
+                                {{ n.nom }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <!-- Groupe -->
+                <div class="filter-group">
+                    <label class="filter-label">
+                        <i class="fas fa-users"></i>
+                        Groupe
+                    </label>
+                    <select name="groupe" class="select-input">
+                        <option value="">Tous les groupes</option>
+                        {% for g in groupes %}
+                            <option value="{{ g.id }}"
+                                    {% if g.id|stringformat:"s" == groupe_selected %}selected{% endif %}>
+                                {{ g.niveau.nom }} - {{ g.nom }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <!-- Statut -->
+                <div class="filter-group">
+                    <label class="filter-label">
+                        <i class="fas fa-check-circle"></i>
+                        Statut
+                    </label>
+                    <select name="statut" class="select-input">
+                        <option value="">Tous les statuts</option>
+                        <option value="complet">Soldée</option>
+                        <option value="partiel">Partiel</option>
+                        <option value="impaye">Impayé</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="filter-actions">
+                <button type="submit" class="btn-primary">
+                    <i class="fas fa-filter"></i>
+                    Appliquer les filtres
+                </button>
+                <button type="button" class="btn-secondary" id="resetFilters">
+                    <i class="fas fa-redo"></i>
+                    Réinitialiser
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Actions rapides -->
+    <div class="quick-actions">
+        <div class="actions-left">
+            <a href="{% url 'paiements:ajouter_paiement' %}" class="btn-success">
+                <i class="fas fa-plus-circle"></i>
+                Nouveau paiement
+            </a>
+        
+        </div>
+        
+        <div class="actions-right">
+            <div class="export-dropdown">
+                <button class="btn-export">
+                    <i class="fas fa-download"></i>
+                    Exporter
+                    <i class="fas fa-chevron-down"></i>
+                </button>
+                <div class="export-menu">
+                    <a href="{% url 'paiements:export_paiements_excel' %}" class="export-item">
+                        <i class="fas fa-file-excel"></i>
+                        Excel (.xlsx)
+                    </a>
+                    <a href="{% url 'paiements:export_paiements_pdf' %}" class="export-item">
+                        <i class="fas fa-file-pdf"></i>
+                        PDF
+                    </a>
+                    {# Pas encore d'URL CSV définie dans urls.py, on laisse un lien neutre pour l'instant #}
+                    <a href="#" class="export-item">
+                        <i class="fas fa-file-csv"></i>
+                        CSV
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tableau des paiements -->
+    <div class="modern-table-container">
+        <div class="table-responsive">
+            <table class="modern-table">
+                <thead>
+                    <tr>
+                        <th>
+                            <div class="table-header-cell">
+                                <span>Élève</span>
+                                <i class="fas fa-sort"></i>
+                            </div>
+                        </th>
+                        <th>
+                            <div class="table-header-cell">
+                                <span>Date</span>
+                                <i class="fas fa-sort"></i>
+                            </div>
+                        </th>
+                        <th>
+                            <div class="table-header-cell">
+                                <span>Montant</span>
+                                <i class="fas fa-sort"></i>
+                            </div>
+                        </th>
+                        <th>Mode</th>
+                        <th>Référence</th>
+                        <th>Statut</th>
+                        <th class="text-center">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for p in paiements %}
+                    <tr class="payment-row" 
+                        data-payment-id="{{ p.pk }}"
+                        data-status="{% if p.inscription.reste_a_payer <= 0 %}complet{% else %}partiel{% endif %}">
+                        <td>
+                            <div class="student-info-cell">
+                                <div class="student-avatar">
+                                    {{ p.inscription.eleve.nom|first }}{{ p.inscription.eleve.prenom|first }}
+                                </div>
+                                <div class="student-details">
+                                    <strong>{{ p.inscription.eleve.nom }} {{ p.inscription.eleve.prenom }}</strong>
+                                    <small>{{ p.inscription.groupe.nom }}</small>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <div class="date-cell">
+                                <span class="date-day">{{ p.date_paiement|date:"d" }}</span>
+                                <span class="date-month">{{ p.date_paiement|date:"M" }}</span>
+                                <span class="date-year">{{ p.date_paiement|date:"Y" }}</span>
+                            </div>
+                        </td>
+                        <td>
+                            <div class="amount-cell">
+                                <span class="amount-value">{{ p.montant }} MAD</span>
+                                {% if p.inscription.reste_a_payer > 0 %}
+                                <small class="amount-remain">
+                                    Reste: {{ p.inscription.reste_a_payer }} MAD
+                                </small>
+                                {% endif %}
+                            </div>
+                        </td>
+                        <td>
+                            <span class="payment-method {{ p.mode_paiement|lower }}">
+                                <i class="fas fa-{% if p.mode_paiement == 'ESP' %}money-bill{% elif p.mode_paiement == 'CHQ' %}file-invoice{% else %}credit-card{% endif %}"></i>
+                                {{ p.get_mode_paiement_display|default:"-" }}
+                            </span>
+                        </td>
+                        <td>
+                            <span class="reference-cell">
+                                {% if p.reference %}
+                                <code>{{ p.reference }}</code>
+                                {% else %}
+                                <span class="text-muted">-</span>
+                                {% endif %}
+                            </span>
+                        </td>
+                        <td>
+                            {% with reste=p.inscription.reste_a_payer %}
+                                {% if reste <= 0 %}
+                                <span class="status-badge success">
+                                    <i class="fas fa-check-circle"></i>
+                                    Soldée
+                                </span>
+                                {% else %}
+                                <span class="status-badge warning">
+                                    <i class="fas fa-clock"></i>
+                                    Reste {{ reste }} MAD
+                                </span>
+                                {% endif %}
+                            {% endwith %}
+                        </td>
+                        <td>
+                            <div class="action-buttons">
+                                <a href="{% url 'paiements:modifier_paiement' p.pk %}" 
+                                   class="btn-action btn-edit" 
+                                   title="Modifier">
+                                    <i class="fas fa-edit"></i>
+                                </a>
+                                <a href="{% url 'paiements:supprimer_paiement' p.pk %}" 
+                                   class="btn-action btn-delete" 
+                                   title="Supprimer"
+                                   onclick="return confirm('Supprimer ce paiement ?');">
+                                    <i class="fas fa-trash"></i>
+                                </a>
+                                <a href="#" 
+                                   class="btn-action btn-details" 
+                                   title="Détails"
+                                   onclick="showPaymentDetails({{ p.pk }})">
+                                    <i class="fas fa-eye"></i>
+                                </a>
+                                <button class="btn-action btn-more" 
+                                        onclick="togglePaymentActions({{ p.pk }})">
+                                    <i class="fas fa-ellipsis-v"></i>
+                                </button>
+                            </div>
+                            
+                            <!-- Menu déroulant actions supplémentaires -->
+                            <div class="payment-actions-menu" id="actionsMenu{{ p.pk }}">
+                                <a href="#" class="action-item">
+                                    <i class="fas fa-receipt"></i>
+                                    Générer reçu
+                                </a>
+                                <a href="#" class="action-item">
+                                    <i class="fas fa-envelope"></i>
+                                    Envoyer par email
+                                </a>
+                                <a href="#" class="action-item">
+                                    <i class="fas fa-copy"></i>
+                                    Dupliquer
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7">
+                            <div class="empty-state">
+                                <i class="fas fa-credit-card fa-3x"></i>
+                                <h4>Aucun paiement trouvé</h4>
+                                <p>Utilisez les filtres pour affiner votre recherche</p>
+                                <a href="{% url 'paiements:ajouter_paiement' %}" class="btn-primary">
+                                    <i class="fas fa-plus"></i>
+                                    Ajouter votre premier paiement
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        <!-- Pagination -->
+        {% if paiements.has_other_pages %}
+        <div class="pagination-container">
+            <div class="pagination-info">
+                Affichage de {{ paiements.start_index }} à {{ paiements.end_index }} 
+                sur {{ paiements.paginator.count }} paiements
+            </div>
+            <div class="pagination-controls">
+                {% if paiements.has_previous %}
+                <a href="?page={{ paiements.previous_page_number }}{% for key,value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}" 
+                   class="pagination-btn">
+                    <i class="fas fa-chevron-left"></i>
+                </a>
+                {% endif %}
+                
+                {% for num in paiements.paginator.page_range %}
+                    {% if paiements.number == num %}
+                    <span class="pagination-btn active">{{ num }}</span>
+                    {% elif num > paiements.number|add:'-3' and num < paiements.number|add:'3' %}
+                    <a href="?page={{ num }}{% for key,value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}" 
+                       class="pagination-btn">{{ num }}</a>
+                    {% endif %}
+                {% endfor %}
+                
+                {% if paiements.has_next %}
+                <a href="?page={{ paiements.next_page_number }}{% for key,value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}" 
+                   class="pagination-btn">
+                    <i class="fas fa-chevron-right"></i>
+                </a>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Panneau de statistiques latéral -->
+    
+
+<!-- Modal pour détails du paiement -->
+<div class="modal-overlay" id="paymentModal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3>Détails du paiement</h3>
+            <button class="modal-close" onclick="closeModal()">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <div class="modal-body" id="paymentDetails">
+            <!-- Les détails seront chargés ici dynamiquement -->
+        </div>
+    </div>
+</div>
+
+
+<!-- Styles CSS -->
+<style>
+    /* ╔════════════════════════════════════╗
+   ║    PAIEMENTS – THEME AZ GROUPS    ║
+   ╚════════════════════════════════════╝ */
+
+/* LAYOUT GLOBAL DE LA PAGE PAIEMENTS ---------------------------- */
+
+.payments-dashboard {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    padding: 4px 0;
+    /* On laisse le fond géré par .content-card (déjà blanc dans ton thème) */
+}
+
+/* ╔════════════════════════════════════╗
+   ║  EN-TÊTE + CARTES STATISTIQUES     ║
+   ╚════════════════════════════════════╝ */
+
+.payments-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+    gap: 20px;
+}
+
+.header-content h1 {
+    color: #0f172a;
+    font-size: 26px;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    letter-spacing: .01em;
+}
+
+.header-content h1 i {
+    background: linear-gradient(135deg, #6366f1, #ec4899);
+    -webkit-background-clip: text;
+    color: transparent;
+}
+
+.subtitle {
+    color: #6b7280;
+    font-size: 14px;
+    margin-top: 6px;
+}
+
+.header-stats {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+}
+
+/* Cartes KPI */
+
+.stat-card {
+    background:
+        radial-gradient(circle at top left, rgba(236,72,153,0.16), transparent 55%),
+        radial-gradient(circle at bottom right, rgba(59,130,246,0.15), transparent 55%),
+        #0f172a;
+    border-radius: 18px;
+    padding: 16px 18px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    box-shadow: 0 14px 32px rgba(15,23,42,0.75);
+    transition: transform .18s ease, box-shadow .18s ease;
+    min-width: 210px;
+    position: relative;
+    overflow: hidden;
+}
+
+.stat-card::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    border: 1px solid rgba(148,163,184,0.35);
+    pointer-events: none;
+}
+
+.stat-card.total {
+    border-left: 4px solid #22c55e;
+}
+
+.stat-card.overdue {
+    border-left: 4px solid #f97316;
+    text-decoration: none;
+    color: inherit;
+    cursor: pointer;
+}
+
+.stat-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 18px 40px rgba(15,23,42,0.9);
+}
+
+.stat-icon {
+    width: 50px;
+    height: 50px;
+    border-radius: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    color: #f9fafb;
+}
+
+.total .stat-icon {
+    background: linear-gradient(135deg, #22c55e, #4ade80);
+    box-shadow: 0 8px 20px rgba(34,197,94,0.7);
+}
+
+.overdue .stat-icon {
+    background: linear-gradient(135deg, #f97316, #facc15);
+    box-shadow: 0 8px 20px rgba(249,115,22,0.7);
+}
+
+.stat-info {
+    display: flex;
+    flex-direction: column;
+}
+
+.stat-value {
+    font-size: 22px;
+    font-weight: 700;
+    color: #e5e7eb;
+}
+
+.stat-label {
+    font-size: 11px;
+    color: #cbd5f5;
+    text-transform: uppercase;
+    letter-spacing: .12em;
+}
+
+.stat-action {
+    margin-left: auto;
+    color: #9ca3af;
+}
+
+/* ╔════════════════════════════════════╗
+   ║            FILTRES AVANCÉS         ║
+   ╚════════════════════════════════════╝ */
+
+.modern-filters {
+    background: #ffffff;
+    border-radius: 16px;
+    padding: 18px 18px 16px;
+    margin-bottom: 12px;
+    box-shadow: 0 12px 30px rgba(148,163,184,0.35);
+    border: 1px solid #e5e7eb;
+}
+
+.filter-form {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.filter-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 14px;
+}
+
+.filter-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.filter-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: #6b7280;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    text-transform: uppercase;
+    letter-spacing: .09em;
+}
+
+.filter-label i {
+    font-size: .9rem;
+    color: #4f46e5;
+}
+
+/* Champ recherche */
+
+.search-wrapper {
+    position: relative;
+}
+
+.search-input {
+    width: 100%;
+    padding: 10px 14px 10px 36px;
+    border: 1px solid #d1d5db;
+    border-radius: 999px;
+    font-size: 13px;
+    background: #f9fafb;
+    transition: all .2s ease;
+}
+
+.search-input:focus {
+    outline: none;
+    border-color: #6366f1;
+    box-shadow: 0 0 0 1px rgba(99,102,241,0.25);
+    background: #ffffff;
+}
+
+.search-icon {
+    position: absolute;
+    left: 11px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #9ca3af;
+    font-size: .85rem;
+}
+
+/* Inputs filtres */
+
+.date-input,
+.select-input {
+    padding: 9px 12px;
+    border: 1px solid #d1d5db;
+    border-radius: 12px;
+    font-size: 13px;
+    width: 100%;
+    background: #f9fafb;
+    transition: all .18s ease;
+}
+
+.date-input:focus,
+.select-input:focus {
+    outline: none;
+    border-color: #6366f1;
+    box-shadow: 0 0 0 1px rgba(99,102,241,0.25);
+    background: #ffffff;
+}
+
+/* Boutons filtres */
+
+.filter-actions {
+    display: flex;
+    gap: 10px;
+    justify-content: flex-end;
+    border-top: 1px solid #e5e7eb;
+    padding-top: 14px;
+}
+
+/* On utilise le style global de .btn-primary/.btn-secondary,
+   juste quelques ajustements de taille si besoin */
+
+.filter-actions .btn-primary,
+.filter-actions .btn-secondary {
+    font-size: 13px;
+    padding: 7px 16px;
+    border-radius: 999px;
+}
+
+/* ╔════════════════════════════════════╗
+   ║          ACTIONS RAPIDES           ║
+   ╚════════════════════════════════════╝ */
+
+.quick-actions {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.actions-left,
+.actions-right {
+    display: flex;
+    gap: 10px;
+}
+
+/* Boutons locaux */
+
+.btn-success,
+.btn-primary,
+.btn-secondary,
+.btn-export {
+    padding: 9px 18px;
+    border-radius: 999px;
+    font-weight: 600;
+    font-size: 13px;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    cursor: pointer;
+    transition: all .18s ease;
+    text-decoration: none;
+    border: none;
+    white-space: nowrap;
+}
+
+.btn-success {
+    background: linear-gradient(135deg, #22c55e, #4ade80);
+    color: #ffffff;
+    box-shadow: 0 8px 22px rgba(34,197,94,0.55);
+}
+
+.btn-primary {
+    background: linear-gradient(135deg, #6366f1, #ec4899);
+    color: #ffffff;
+    box-shadow: 0 8px 22px rgba(99,102,241,0.55);
+}
+
+.btn-secondary {
+    background: #e5e7eb;
+    color: #111827;
+    border: 1px solid #d1d5db;
+}
+
+.btn-export {
+    background: #0f172a;
+    color: #e5e7eb;
+    box-shadow: 0 10px 26px rgba(15,23,42,0.7);
+}
+
+.btn-success:hover,
+.btn-primary:hover,
+.btn-export:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 12px 30px rgba(15,23,42,0.65);
+}
+
+.btn-secondary:hover {
+    background: #d1d5db;
+}
+
+/* Dropdown export */
+
+.export-dropdown {
+    position: relative;
+}
+
+.export-menu {
+    position: absolute;
+    top: 105%;
+    right: 0;
+    background: #ffffff;
+    border-radius: 14px;
+    box-shadow: 0 18px 45px rgba(15,23,42,0.22);
+    min-width: 210px;
+    z-index: 40;
+    display: none;
+    padding: 6px 0;
+}
+
+.export-dropdown:hover .export-menu {
+    display: block;
+}
+
+.export-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 14px;
+    color: #374151;
+    text-decoration: none;
+    font-size: 13px;
+    transition: background .14s ease, transform .08s ease;
+}
+
+.export-item i {
+    width: 18px;
+    text-align: center;
+}
+
+.export-item:hover {
+    background: #f3f4ff;
+    transform: translateX(2px);
+}
+
+/* ╔════════════════════════════════════╗
+   ║        TABLEAU DES PAIEMENTS       ║
+   ╚════════════════════════════════════╝ */
+
+.modern-table-container {
+    background: #ffffff;
+    border-radius: 18px;
+    overflow: hidden;
+    box-shadow: 0 14px 35px rgba(148,163,184,0.45);
+    border: 1px solid #e5e7eb;
+}
+
+.table-responsive {
+    overflow-x: auto;
+}
+
+.modern-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+
+.modern-table th {
+    background: #f3f4ff;
+    padding: 12px 14px;
+    text-align: left;
+    font-weight: 600;
+    color: #374151;
+    border-bottom: 1px solid #e5e7eb;
+}
+
+.table-header-cell {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    color: #6b7280;
+}
+
+.table-header-cell i {
+    font-size: .75rem;
+    color: #9ca3af;
+}
+
+.modern-table td {
+    padding: 11px 14px;
+    border-bottom: 1px solid #f1f5f9;
+    vertical-align: middle;
+}
+
+.payment-row:hover {
+    background: #f9fafb;
+}
+
+/* Cellules élève */
+
+.student-info-cell {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.student-avatar {
+    width: 34px;
+    height: 34px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #6366f1, #ec4899);
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 600;
+    font-size: 13px;
+    box-shadow: 0 8px 18px rgba(99,102,241,0.6);
+}
+
+.student-details {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.student-details strong {
+    color: #0f172a;
+    font-size: 13px;
+}
+
+.student-details small {
+    color: #6b7280;
+    font-size: 11px;
+}
+
+/* Date */
+
+.date-cell {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 58px;
+}
+
+.date-day {
+    font-size: 20px;
+    font-weight: 700;
+    color: #0f172a;
+    line-height: 1.1;
+}
+
+.date-month {
+    font-size: 11px;
+    color: #6b7280;
+    text-transform: uppercase;
+}
+
+.date-year {
+    font-size: 10px;
+    color: #9ca3af;
+}
+
+/* Montant */
+
+.amount-cell {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.amount-value {
+    font-weight: 600;
+    color: #111827;
+}
+
+.amount-remain {
+    font-size: 11px;
+    color: #f97316;
+}
+
+/* Méthode de paiement */
+
+.payment-method {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 11px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.payment-method i {
+    font-size: .85rem;
+}
+
+/* Adapte selon codes de tes choix (ESP / CHQ / VIR) */
+.payment-method.esp {
+    background: #dcfce7;
+    color: #166534;
+}
+
+.payment-method.chq {
+    background: #e0f2fe;
+    color: #1d4ed8;
+}
+
+.payment-method.vir {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+/* Statut */
+
+.status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 11px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.status-badge i {
+    font-size: .85rem;
+}
+
+.status-badge.success {
+    background: #dcfce7;
+    color: #166534;
+}
+
+.status-badge.warning {
+    background: #fef9c3;
+    color: #92400e;
+}
+
+/* Boutons d’actions */
+
+.action-buttons {
+    display: flex;
+    gap: 6px;
+    justify-content: center;
+}
+
+.btn-action {
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+    color: #6b7280;
+    transition: all .16s ease;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+}
+
+.btn-action i {
+    font-size: .8rem;
+}
+
+.btn-action:hover {
+    background: #e5e7eb;
+    color: #111827;
+    transform: translateY(-1px);
+}
+
+.btn-edit:hover {
+    background: #dbeafe;
+    color: #1d4ed8;
+}
+
+.btn-delete:hover {
+    background: #fee2e2;
+    color: #b91c1c;
+}
+
+.btn-details:hover {
+    background: #e0f2fe;
+    color: #0369a1;
+}
+
+/* Menu d’actions supplémentaires */
+
+.payment-actions-menu {
+    position: absolute;
+    background: #ffffff;
+    border-radius: 12px;
+    box-shadow: 0 18px 40px rgba(15,23,42,0.4);
+    min-width: 190px;
+    z-index: 50;
+    display: none;
+    padding: 4px 0;
+}
+
+.action-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px;
+    color: #374151;
+    text-decoration: none;
+    font-size: 13px;
+}
+
+.action-item i {
+    width: 18px;
+    text-align: center;
+}
+
+.action-item:hover {
+    background: #f3f4ff;
+}
+
+/* ╔════════════════════════════════════╗
+   ║             PAGINATION             ║
+   ╚════════════════════════════════════╝ */
+
+.pagination-container {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 16px 14px;
+    border-top: 1px solid #e5e7eb;
+    gap: 10px;
+    font-size: 12px;
+    color: #6b7280;
+}
+
+.pagination-controls {
+    display: flex;
+    gap: 6px;
+}
+
+.pagination-btn {
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #f3f4ff;
+    color: #4b5563;
+    text-decoration: none;
+    transition: all .14s ease;
+    font-size: 12px;
+}
+
+.pagination-btn:hover {
+    background: #e0e7ff;
+}
+
+.pagination-btn.active {
+    background: linear-gradient(135deg,#6366f1,#ec4899);
+    color: #ffffff;
+    box-shadow: 0 8px 20px rgba(99,102,241,0.6);
+}
+
+/* État vide */
+
+.empty-state {
+    text-align: center;
+    padding: 38px 20px;
+    color: #6b7280;
+}
+
+.empty-state i {
+    margin-bottom: 12px;
+    color: #cbd5f5;
+}
+
+.empty-state h4 {
+    color: #111827;
+    margin-bottom: 6px;
+    font-size: 16px;
+}
+
+/* ╔════════════════════════════════════╗
+   ║  MODAL DÉTAILS & SIDEBAR STATS     ║
+   ╚════════════════════════════════════╝ */
+
+.modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(15,23,42,0.55);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+}
+
+.modal-content {
+    background: #ffffff;
+    border-radius: 18px;
+    width: 90%;
+    max-width: 520px;
+    max-height: 90vh;
+    overflow-y: auto;
+    box-shadow: 0 20px 50px rgba(15,23,42,0.75);
+    padding-bottom: 12px;
+}
+
+.mod
+
+</style>
+
+<!-- JavaScript -->
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Réinitialisation des filtres
+    document.getElementById('resetFilters').addEventListener('click', function() {
+        document.querySelectorAll('input[type="text"], input[type="month"], select').forEach(input => {
+            input.value = '';
+        });
+        document.querySelector('.filter-form').submit();
+    });
+    
+  
+    
+    // Tri du tableau
+    document.querySelectorAll('.table-header-cell').forEach(header => {
+        header.addEventListener('click', function() {
+            const field = this.querySelector('span').textContent.toLowerCase();
+            const currentOrder = this.classList.contains('asc') ? 'desc' : 'asc';
+            
+            // Réinitialiser tous les tris
+            document.querySelectorAll('.table-header-cell').forEach(h => {
+                h.classList.remove('asc', 'desc');
+            });
+            
+            // Appliquer le tri actuel
+            this.classList.add(currentOrder);
+            
+            // Ici, vous pourriez implémenter le tri côté client ou serveur
+            console.log(`Tri par ${field} (${currentOrder})`);
+        });
+    });
+    
+    // Gestion des menus d'actions
+    document.querySelectorAll('.btn-more').forEach(button => {
+        button.addEventListener('click', function(e) {
+            e.stopPropagation();
+            const paymentId = this.closest('.payment-row').dataset.paymentId;
+            const menu = document.getElementById(`actionsMenu${paymentId}`);
+            
+            // Fermer tous les autres menus
+            document.querySelectorAll('.payment-actions-menu').forEach(m => {
+                if (m !== menu) m.style.display = 'none';
+            });
+            
+            // Basculer l'affichage du menu courant
+            menu.style.display = menu.style.display === 'block' ? 'none' : 'block';
+            
+            // Positionner le menu
+            const rect = this.getBoundingClientRect();
+            menu.style.top = `${rect.bottom}px`;
+            menu.style.left = `${rect.left - 150}px`;
+        });
+    });
+    
+    // Fermer les menus en cliquant ailleurs
+    document.addEventListener('click', function() {
+        document.querySelectorAll('.payment-actions-menu').forEach(menu => {
+            menu.style.display = 'none';
+        });
+    });
+    
+    // Gestion des détails de paiement
+    window.showPaymentDetails = function(paymentId) {
+        // Simulation de chargement des détails
+        const modal = document.getElementById('paymentModal');
+        const detailsDiv = document.getElementById('paymentDetails');
+        
+        detailsDiv.innerHTML = `
+            <div class="loading">
+                <i class="fas fa-spinner fa-spin"></i> Chargement...
+            </div>
+        `;
+        
+        modal.style.display = 'flex';
+        
+        // Simuler un appel API
+        setTimeout(() => {
+            detailsDiv.innerHTML = `
+                <div class="payment-details">
+                    <div class="detail-section">
+                        <h4>Informations du paiement</h4>
+                        <div class="detail-row">
+                            <span>Référence:</span>
+                            <strong>PAY-${paymentId}</strong>
+                        </div>
+                        <div class="detail-row">
+                            <span>Montant:</span>
+                            <strong>1500 MAD</strong>
+                        </div>
+                        <div class="detail-row">
+                            <span>Date:</span>
+                            <strong>15 Mars 2024</strong>
+                        </div>
+                        <div class="detail-row">
+                            <span>Mode:</span>
+                            <strong>Espèces</strong>
+                        </div>
+                    </div>
+                    <div class="detail-section">
+                        <h4>Informations de l'élève</h4>
+                        <div class="detail-row">
+                            <span>Nom:</span>
+                            <strong>Mehdi Bougrin</strong>
+                        </div>
+                        <div class="detail-row">
+                            <span>Groupe:</span>
+                            <strong>Groupe A - Débutant</strong>
+                        </div>
+                        <div class="detail-row">
+                            <span>Restant à payer:</span>
+                            <strong class="text-warning">500 MAD</strong>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }, 500);
+    };
+    
+    window.closeModal = function() {
+        document.getElementById('paymentModal').style.display = 'none';
+    };
+    
+    window.closeStats = function() {
+        document.getElementById('statsSidebar').classList.remove('open');
+    };
+    
+    window.togglePaymentActions = function(paymentId) {
+        const menu = document.getElementById(`actionsMenu${paymentId}`);
+        menu.style.display = menu.style.display === 'block' ? 'none' : 'block';
+    };
+    
+    // Export des données
+    document.querySelectorAll('.export-item').forEach(item => {
+        item.addEventListener('click', function(e) {
+            e.preventDefault();
+            const format = this.querySelector('i').className.includes('excel') ? 'Excel' : 
+                          this.querySelector('i').className.includes('pdf') ? 'PDF' : 'CSV';
+            
+            // Simuler le téléchargement
+            const btn = this;
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Préparation...';
+            
+            setTimeout(() => {
+                btn.innerHTML = originalText;
+                alert(`Export ${format} en cours de téléchargement`);
+            }, 1500);
+        });
+    });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,1460 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Créer un utilisateur - AZ GROUPS{% endblock %}
+{% block page_title %}Création d'utilisateur{% endblock %}
+{% block current_page %}Créer utilisateur{% endblock %}
+
+{% block content %}
+<div class="user-creation-dashboard">
+
+    <!-- En-tête avec étapes -->
+    <div class="creation-header">
+        <div class="header-content">
+            <h1><i class="fas fa-user-plus"></i> Nouvel utilisateur</h1>
+            <p class="subtitle">Créez un compte utilisateur avec les permissions appropriées</p>
+        </div>
+
+        <div class="creation-steps">
+            <div class="step active">
+                <div class="step-number">1</div>
+                <div class="step-info">
+                    <span class="step-label">Informations</span>
+                    <span class="step-desc">Identité</span>
+                </div>
+            </div>
+            <div class="step">
+                <div class="step-number">2</div>
+                <div class="step-info">
+                    <span class="step-label">Sécurité</span>
+                    <span class="step-desc">Accès</span>
+                </div>
+            </div>
+            <div class="step">
+                <div class="step-number">3</div>
+                <div class="step-info">
+                    <span class="step-label">Permissions</span>
+                    <span class="step-desc">Rôles</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Formulaire principal -->
+    <div class="modern-form-container">
+        <form method="post" id="userCreationForm" class="modern-form">
+            {% csrf_token %}
+
+            <!-- Messages d'erreur généraux -->
+            {% if form.non_field_errors %}
+            <div class="form-errors">
+                <div class="error-alert">
+                    <i class="fas fa-exclamation-triangle"></i>
+                    <div class="error-content">
+                        <strong>Erreurs de formulaire</strong>
+                        {% for error in form.non_field_errors %}
+                        <p>{{ error }}</p>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Onglets du formulaire -->
+            <div class="form-tabs">
+                <button type="button" class="form-tab active" data-tab="identity">
+                    <i class="fas fa-user"></i>
+                    <span>Identité</span>
+                </button>
+                <button type="button" class="form-tab" data-tab="security">
+                    <i class="fas fa-shield-alt"></i>
+                    <span>Sécurité</span>
+                </button>
+                <button type="button" class="form-tab" data-tab="permissions">
+                    <i class="fas fa-user-tag"></i>
+                    <span>Permissions</span>
+                </button>
+            </div>
+
+            <!-- Contenu des onglets -->
+            <div class="form-tab-content active" id="identityTab">
+                <div class="tab-header">
+                    <h3><i class="fas fa-id-card"></i> Informations personnelles</h3>
+                    <p>Renseignez les informations d'identité de l'utilisateur</p>
+                </div>
+
+                <div class="form-grid">
+                    <!-- Nom d'utilisateur -->
+                    <div class="form-group">
+                        <label for="{{ form.username.id_for_label }}" class="form-label required">
+                            <i class="fas fa-at"></i>
+                            Nom d'utilisateur
+                        </label>
+                        <div class="input-with-icon">
+                            {{ form.username }}
+                            <i class="fas fa-user input-icon"></i>
+                        </div>
+                        {% if form.username.help_text %}
+                        <div class="form-help">{{ form.username.help_text }}</div>
+                        {% endif %}
+                        {% if form.username.errors %}
+                        <div class="form-errors">
+                            {% for error in form.username.errors %}
+                            <span class="error-message"><i class="fas fa-exclamation-circle"></i> {{ error }}</span>
+                            {% endfor %}
+                        </div>
+                        {% else %}
+                        <div class="form-errors"></div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Email -->
+                    <div class="form-group">
+                        <label for="{{ form.email.id_for_label }}" class="form-label required">
+                            <i class="fas fa-envelope"></i>
+                            Adresse email
+                        </label>
+                        <div class="input-with-icon">
+                            {{ form.email }}
+                            <i class="fas fa-envelope input-icon"></i>
+                        </div>
+                        {% if form.email.help_text %}
+                        <div class="form-help">{{ form.email.help_text }}</div>
+                        {% endif %}
+                        {% if form.email.errors %}
+                        <div class="form-errors">
+                            {% for error in form.email.errors %}
+                            <span class="error-message"><i class="fas fa-exclamation-circle"></i> {{ error }}</span>
+                            {% endfor %}
+                        </div>
+                        {% else %}
+                        <div class="form-errors"></div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Prénom -->
+                    <div class="form-group">
+                        <label for="{{ form.first_name.id_for_label }}" class="form-label">
+                            <i class="fas fa-user"></i>
+                            Prénom
+                        </label>
+                        <div class="input-with-icon">
+                            {{ form.first_name }}
+                            <i class="fas fa-user input-icon"></i>
+                        </div>
+                        {% if form.first_name.help_text %}
+                        <div class="form-help">{{ form.first_name.help_text }}</div>
+                        {% endif %}
+                        {% if form.first_name.errors %}
+                        <div class="form-errors">
+                            {% for error in form.first_name.errors %}
+                            <span class="error-message"><i class="fas fa-exclamation-circle"></i> {{ error }}</span>
+                            {% endfor %}
+                        </div>
+                        {% else %}
+                        <div class="form-errors"></div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Nom -->
+                    <div class="form-group">
+                        <label for="{{ form.last_name.id_for_label }}" class="form-label">
+                            <i class="fas fa-user"></i>
+                            Nom de famille
+                        </label>
+                        <div class="input-with-icon">
+                            {{ form.last_name }}
+                            <i class="fas fa-user input-icon"></i>
+                        </div>
+                        {% if form.last_name.help_text %}
+                        <div class="form-help">{{ form.last_name.help_text }}</div>
+                        {% endif %}
+                        {% if form.last_name.errors %}
+                        <div class="form-errors">
+                            {% for error in form.last_name.errors %}
+                            <span class="error-message"><i class="fas fa-exclamation-circle"></i> {{ error }}</span>
+                            {% endfor %}
+                        </div>
+                        {% else %}
+                        <div class="form-errors"></div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-tab-content" id="securityTab">
+                <div class="tab-header">
+                    <h3><i class="fas fa-lock"></i> Sécurité et accès</h3>
+                    <p>Configurez les paramètres de sécurité et les droits d'accès</p>
+                </div>
+
+                <div class="form-grid">
+                    <!-- Mot de passe -->
+                    <div class="form-group">
+                        <label for="{{ form.password1.id_for_label }}" class="form-label required">
+                            <i class="fas fa-key"></i>
+                            Mot de passe
+                        </label>
+                        <div class="input-with-icon">
+                            {{ form.password1 }}
+                            <i class="fas fa-key input-icon"></i>
+                            <button type="button" class="password-toggle" data-target="id_password1">
+                                <i class="fas fa-eye"></i>
+                            </button>
+                        </div>
+                        {% if form.password1.help_text %}
+                        <div class="form-help">
+                            <i class="fas fa-info-circle"></i>
+                            {{ form.password1.help_text }}
+                        </div>
+                        {% endif %}
+                        {% if form.password1.errors %}
+                        <div class="form-errors">
+                            {% for error in form.password1.errors %}
+                            <span class="error-message"><i class="fas fa-exclamation-circle"></i> {{ error }}</span>
+                            {% endfor %}
+                        </div>
+                        {% else %}
+                        <div class="form-errors"></div>
+                        {% endif %}
+
+                        <!-- Indicateur de force du mot de passe -->
+                        <div class="password-strength">
+                            <div class="strength-bar">
+                                <div class="strength-progress" id="passwordStrength"></div>
+                            </div>
+                            <span class="strength-text" id="strengthText">Force du mot de passe</span>
+                        </div>
+                    </div>
+
+                    <!-- Confirmation mot de passe -->
+                    <div class="form-group">
+                        <label for="{{ form.password2.id_for_label }}" class="form-label required">
+                            <i class="fas fa-key"></i>
+                            Confirmer le mot de passe
+                        </label>
+                        <div class="input-with-icon">
+                            {{ form.password2 }}
+                            <i class="fas fa-key input-icon"></i>
+                            <button type="button" class="password-toggle" data-target="id_password2">
+                                <i class="fas fa-eye"></i>
+                            </button>
+                        </div>
+                        {% if form.password2.help_text %}
+                        <div class="form-help">{{ form.password2.help_text }}</div>
+                        {% endif %}
+                        {% if form.password2.errors %}
+                        <div class="form-errors">
+                            {% for error in form.password2.errors %}
+                            <span class="error-message"><i class="fas fa-exclamation-circle"></i> {{ error }}</span>
+                            {% endfor %}
+                        </div>
+                        {% else %}
+                        <div class="form-errors"></div>
+                        {% endif %}
+
+                        <!-- Vérification de correspondance -->
+                        <div class="password-match" id="passwordMatch">
+                            <i class="fas fa-check-circle"></i>
+                            <span>Les mots de passe correspondent</span>
+                        </div>
+                    </div>
+
+                    <!-- Accès administrateur -->
+                    <div class="form-group toggle-group">
+                        <div class="toggle-header">
+                            <div class="toggle-label">
+                                <i class="fas fa-user-shield"></i>
+                                <div>
+                                    <span class="toggle-title">Accès administrateur</span>
+                                    <span class="toggle-description">Accès au panneau d'administration Django</span>
+                                </div>
+                            </div>
+                            <label class="modern-switch">
+                                {{ form.is_staff }}
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+                        <div class="toggle-help">
+                            <i class="fas fa-info-circle"></i>
+                            Les utilisateurs avec accès administrateur peuvent accéder à l'interface d'administration Django.
+                        </div>
+                    </div>
+
+                    <!-- Compte actif -->
+                    <div class="form-group toggle-group">
+                        <div class="toggle-header">
+                            <div class="toggle-label">
+                                <i class="fas fa-toggle-on"></i>
+                                <div>
+                                    <span class="toggle-title">Compte actif</span>
+                                    <span class="toggle-description">L'utilisateur peut se connecter immédiatement</span>
+                                </div>
+                            </div>
+                            <label class="modern-switch">
+                                <input type="checkbox" name="is_active" id="id_is_active" checked>
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+                        <div class="toggle-help">
+                            <i class="fas fa-info-circle"></i>
+                            Désactivez cette option pour créer un compte inactif qui nécessitera une activation manuelle.
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-tab-content" id="permissionsTab">
+                <div class="tab-header">
+                    <h3><i class="fas fa-user-tag"></i> Rôles et permissions</h3>
+                    <p>Attribuez des rôles et définissez les permissions de l'utilisateur</p>
+                </div>
+
+                <!-- Rôles prédéfinis -->
+                <div class="form-group">
+                    <label class="form-label">
+                        <i class="fas fa-users"></i>
+                        Rôles prédéfinis
+                    </label>
+                    <div class="roles-quick-select">
+                        <button type="button" class="role-quick-btn" data-role="admin">
+                            <i class="fas fa-crown"></i>
+                            <span>Administrateur</span>
+                        </button>
+                        <button type="button" class="role-quick-btn" data-role="staff">
+                            <i class="fas fa-user-tie"></i>
+                            <span>Staff</span>
+                        </button>
+                        <button type="button" class="role-quick-btn" data-role="teacher">
+                            <i class="fas fa-chalkboard-teacher"></i>
+                            <span>Enseignant</span>
+                        </button>
+                        <button type="button" class="role-quick-btn" data-role="secretary">
+                            <i class="fas fa-clipboard-list"></i>
+                            <span>Secrétaire</span>
+                        </button>
+                        <button type="button" class="role-quick-btn" data-role="viewer">
+                            <i class="fas fa-eye"></i>
+                            <span>Consultant</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Groupes disponibles -->
+                <div class="form-group">
+                    <div class="groups-header">
+                        <label class="form-label">
+                            <i class="fas fa-layer-group"></i>
+                            Groupes de permissions
+                        </label>
+                        <div class="groups-actions">
+                            <button type="button" class="btn-tertiary" id="selectAllGroups">
+                                <i class="fas fa-check-square"></i>
+                                Tout sélectionner
+                            </button>
+                            <button type="button" class="btn-tertiary" id="deselectAllGroups">
+                                <i class="far fa-square"></i>
+                                Tout désélectionner
+                            </button>
+                        </div>
+                    </div>
+
+                    {% if form.groups.field.queryset.exists %}
+                    <div class="groups-grid">
+                        {% for checkbox in form.groups %}
+                        <label class="group-checkbox" data-group-id="{{ checkbox.data.value }}">
+                            <input type="checkbox"
+                                   name="{{ checkbox.data.name }}"
+                                   value="{{ checkbox.data.value }}"
+                                   id="{{ checkbox.id_for_label }}"
+                                   {% if checkbox.data.selected %}checked{% endif %}>
+                            <div class="group-card">
+                                <div class="group-icon">
+                                    <i class="fas fa-users"></i>
+                                </div>
+                                <div class="group-info">
+                                    <span class="group-name">{{ checkbox.choice_label }}</span>
+                                    <span class="group-count">
+                                        {{ checkbox.data.instance.user_set.count }} membre(s)
+                                    </span>
+                                </div>
+                                <div class="group-check">
+                                    <i class="fas fa-check"></i>
+                                </div>
+                            </div>
+                        </label>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="empty-groups">
+                        <i class="fas fa-users-slash fa-2x"></i>
+                        <h4>Aucun groupe disponible</h4>
+                        <p>Créez des groupes dans l'administration Django pour attribuer des permissions</p>
+                        <a href="/admin/auth/group/add/" target="_blank" class="btn-secondary">
+                            <i class="fas fa-external-link-alt"></i>
+                            Créer un groupe
+                        </a>
+                    </div>
+                    {% endif %}
+
+                    {% if form.groups.errors %}
+                    <div class="form-errors">
+                        {% for error in form.groups.errors %}
+                        <span class="error-message"><i class="fas fa-exclamation-circle"></i> {{ error }}</span>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                </div>
+
+                <!-- Permissions personnalisées -->
+                <div class="form-group">
+                    <div class="custom-permissions-header">
+                        <label class="form-label">
+                            <i class="fas fa-tools"></i>
+                            Permissions personnalisées
+                        </label>
+                        <button type="button" class="btn-tertiary" id="togglePermissions">
+                            <i class="fas fa-plus"></i>
+                            Ajouter des permissions
+                        </button>
+                    </div>
+
+                    <div class="custom-permissions" id="customPermissions" style="display: none;">
+                        <div class="permissions-selector">
+                            <select id="permissionsSelect" multiple class="select-multiple">
+                                {% for perm in all_permissions %}
+                                <option value="{{ perm.id }}">{{ perm.name }}</option>
+                                {% endfor %}
+                            </select>
+                            <button type="button" class="btn-secondary" id="addSelectedPerms">
+                                <i class="fas fa-plus"></i>
+                                Ajouter sélection
+                            </button>
+                        </div>
+
+                        <div class="selected-permissions" id="selectedPermissionsList">
+                            <!-- Les permissions sélectionnées apparaîtront ici -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Navigation du formulaire -->
+            <div class="form-navigation">
+                <div class="nav-left">
+                    <a href="{% url 'core:liste_utilisateurs' %}" class="btn-secondary">
+                        <i class="fas fa-arrow-left"></i>
+                        Retour à la liste
+                    </a>
+                </div>
+
+                <div class="nav-center">
+                    <button type="button" class="btn-tertiary" id="prevTab" disabled>
+                        <i class="fas fa-chevron-left"></i>
+                        Précédent
+                    </button>
+                    <button type="button" class="btn-tertiary" id="nextTab">
+                        Suivant
+                        <i class="fas fa-chevron-right"></i>
+                    </button>
+                </div>
+
+                <div class="nav-right">
+                    <!-- hidden by default, shown only on last tab via JS -->
+                    <button type="submit" class="btn-success" id="submitForm" style="display:none;">
+                        <i class="fas fa-check"></i>
+                        Créer l'utilisateur
+                    </button>
+                </div>
+            </div>
+        </form>
+
+        <!-- Aperçu de l'utilisateur -->
+        <div class="user-preview">
+            <div class="preview-header">
+                <h3><i class="fas fa-eye"></i> Aperçu</h3>
+            </div>
+            <div class="preview-content">
+                <div class="preview-avatar">
+                    <div class="avatar-placeholder" id="avatarPreview">
+                        <span id="avatarInitials">UN</span>
+                    </div>
+                </div>
+                <div class="preview-details">
+                    <div class="preview-item">
+                        <span class="preview-label">Nom d'utilisateur:</span>
+                        <span class="preview-value" id="previewUsername">username</span>
+                    </div>
+                    <div class="preview-item">
+                        <span class="preview-label">Nom complet:</span>
+                        <span class="preview-value" id="previewFullName">Prénom Nom</span>
+                    </div>
+                    <div class="preview-item">
+                        <span class="preview-label">Email:</span>
+                        <span class="preview-value" id="previewEmail">email@example.com</span>
+                    </div>
+                    <div class="preview-item">
+                        <span class="preview-label">Statut:</span>
+                        <span class="preview-value">
+                            <span class="preview-badge active" id="previewStatus">Actif</span>
+                        </span>
+                    </div>
+                    <div class="preview-item">
+                        <span class="preview-label">Type:</span>
+                        <span class="preview-value">
+                            <span class="preview-badge" id="previewType">Utilisateur</span>
+                        </span>
+                    </div>
+                    <div class="preview-item">
+                        <span class="preview-label">Groupes:</span>
+                        <span class="preview-value" id="previewGroups">Aucun</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Styles CSS -->
+<style>
+.user-creation-dashboard {
+    padding: 24px;
+    background: #f8fafc;
+    min-height: 100vh;
+}
+
+/* En-tête avec étapes */
+.creation-header { margin-bottom: 32px; }
+.header-content h1 {
+    color: #1e293b;
+    font-size: 32px;
+    margin: 0 0 8px 0;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+.subtitle {
+    color: #64748b;
+    font-size: 16px;
+    margin-bottom: 24px;
+}
+.creation-steps {
+    display: flex;
+    gap: 24px;
+    max-width: 800px;
+}
+.step {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex: 1;
+    opacity: 0.6;
+    transition: all 0.3s;
+}
+.step.active { opacity: 1; }
+.step-number {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: #e2e8f0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 600;
+    color: #64748b;
+    font-size: 16px;
+}
+.step.active .step-number {
+    background: linear-gradient(135deg, #3b82f6, #6366f1);
+    color: white;
+    box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+}
+.step-info { display: flex; flex-direction: column; }
+.step-label { font-weight: 600; color: #1e293b; font-size: 14px; }
+.step-desc { font-size: 12px; color: #64748b; }
+
+/* ✅ KEY FIX: container becomes “zoom-proof” */
+.modern-form-container{
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(280px, 26vw, 360px);
+    gap: 24px;
+    max-width: 1400px;
+    width: 100%;
+    margin: 0 auto;
+    align-items: start;
+}
+.modern-form,
+.user-preview{
+    min-width: 0; /* prevents overflow into the other column */
+}
+
+/* Onglets du formulaire */
+.form-tabs {
+    display: flex;
+    background: white;
+    border-radius: 12px 12px 0 0;
+    overflow: hidden;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+}
+.form-tab {
+    flex: 1;
+    padding: 16px 24px;
+    background: transparent;
+    border: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: 500;
+    color: #64748b;
+    cursor: pointer;
+    transition: all 0.3s;
+    border-bottom: 3px solid transparent;
+}
+.form-tab:hover { background: #f8fafc; color: #3b82f6; }
+.form-tab.active {
+    color: #3b82f6;
+    border-bottom-color: #3b82f6;
+    background: #f0f9ff;
+}
+
+/* Contenu des onglets */
+.modern-form {
+    background: white;
+    border-radius: 0 0 12px 12px;
+    padding: 32px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+}
+.form-tab-content { display: none; }
+.form-tab-content.active { display: block; }
+
+.tab-header {
+    margin-bottom: 32px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid #e2e8f0;
+}
+.tab-header h3 {
+    color: #1e293b;
+    font-size: 20px;
+    margin: 0 0 8px 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.tab-header p { color: #64748b; font-size: 14px; margin: 0; }
+
+/* Grille du formulaire */
+.form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 24px;
+}
+.form-group { display: flex; flex-direction: column; gap: 8px; }
+.form-label {
+    font-size: 14px;
+    font-weight: 600;
+    color: #475569;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.form-label.required::after { content: "*"; color: #ef4444; margin-left: 4px; }
+
+/* Champs avec icônes */
+.input-with-icon { position: relative; }
+.input-with-icon input,
+.input-with-icon textarea,
+.input-with-icon select {
+    width: 100%;
+    padding: 12px 16px 12px 44px;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    font-size: 14px;
+    color: #1e293b;
+    transition: all 0.3s;
+    background: white;
+}
+.input-with-icon input:focus,
+.input-with-icon textarea:focus,
+.input-with-icon select:focus {
+    outline: none;
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+.input-with-icon input.error,
+.input-with-icon textarea.error,
+.input-with-icon select.error { border-color: #ef4444; }
+
+.input-icon {
+    position: absolute;
+    left: 16px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #94a3b8;
+    font-size: 14px;
+}
+.password-toggle {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: transparent;
+    border: none;
+    color: #94a3b8;
+    cursor: pointer;
+    padding: 4px;
+}
+
+/* Indicateur de force du mot de passe */
+.password-strength { margin-top: 12px; }
+.strength-bar {
+    height: 6px;
+    background: #e2e8f0;
+    border-radius: 3px;
+    overflow: hidden;
+    margin-bottom: 4px;
+}
+.strength-progress {
+    height: 100%;
+    width: 0%;
+    background: #ef4444;
+    border-radius: 3px;
+    transition: width 0.3s, background 0.3s;
+}
+.strength-text { font-size: 12px; color: #64748b; }
+
+/* Vérification mot de passe */
+.password-match {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 8px;
+    font-size: 13px;
+    color: #10b981;
+    opacity: 0;
+    transition: opacity 0.3s;
+}
+.password-match.show { opacity: 1; }
+
+/* Switches modernes */
+.toggle-group {
+    padding: 20px;
+    background: #f8fafc;
+    border-radius: 12px;
+    border: 1px solid #e2e8f0;
+}
+.toggle-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+    gap: 12px;
+}
+.toggle-label { display: flex; align-items: center; gap: 12px; }
+.toggle-title { font-weight: 600; color: #1e293b; font-size: 15px; display: block; }
+.toggle-description { font-size: 13px; color: #64748b; display: block; margin-top: 2px; }
+
+.modern-switch { position: relative; display: inline-block; width: 52px; height: 28px; flex: 0 0 auto; }
+.modern-switch input { opacity: 0; width: 0; height: 0; }
+.slider {
+    position: absolute; cursor: pointer;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background-color: #cbd5e1;
+    transition: .4s;
+    border-radius: 34px;
+}
+.slider:before {
+    position: absolute;
+    content: "";
+    height: 20px; width: 20px;
+    left: 4px; bottom: 4px;
+    background-color: white;
+    transition: .4s;
+    border-radius: 50%;
+}
+input:checked + .slider { background: linear-gradient(135deg, #3b82f6, #6366f1); }
+input:checked + .slider:before { transform: translateX(24px); }
+.toggle-help {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    font-size: 13px;
+    color: #64748b;
+    line-height: 1.4;
+}
+
+/* Rôles prédéfinis */
+.roles-quick-select {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 24px;
+}
+.role-quick-btn {
+    padding: 12px 20px;
+    border: 2px solid #e2e8f0;
+    border-radius: 8px;
+    background: white;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    transition: all 0.3s;
+    font-size: 14px;
+    font-weight: 500;
+    color: #475569;
+}
+.role-quick-btn:hover {
+    border-color: #3b82f6;
+    background: #f0f9ff;
+    transform: translateY(-2px);
+}
+.role-quick-btn.active {
+    border-color: #3b82f6;
+    background: linear-gradient(135deg, #3b82f6, #6366f1);
+    color: white;
+    box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+}
+
+/* ✅ Groups header: no overlap with preview */
+.groups-header{
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;   /* important */
+    margin-bottom: 16px;
+}
+.groups-actions{
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;   /* important */
+}
+.groups-actions .btn-tertiary{
+    white-space: nowrap;
+}
+
+/* Groupes */
+.groups-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    gap: 12px;
+    margin-bottom: 20px;
+}
+.group-checkbox { display: block; cursor: pointer; }
+.group-checkbox input { display: none; }
+.group-card {
+    padding: 16px;
+    border: 2px solid #e2e8f0;
+    border-radius: 12px;
+    background: white;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    transition: all 0.3s;
+    position: relative;
+}
+.group-checkbox input:checked + .group-card {
+    border-color: #3b82f6;
+    background: #f0f9ff;
+    box-shadow: 0 4px 12px rgba(59, 130, 246, 0.1);
+}
+.group-icon {
+    width: 48px; height: 48px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #3b82f6, #6366f1);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 20px;
+}
+.group-info { flex: 1; min-width: 0; }
+.group-name {
+    font-weight: 600;
+    color: #1e293b;
+    display: block;
+    margin-bottom: 2px;
+}
+.group-count { font-size: 12px; color: #64748b; }
+.group-check { opacity: 0; color: #3b82f6; font-size: 18px; transition: opacity 0.3s; }
+.group-checkbox input:checked + .group-card .group-check { opacity: 1; }
+
+/* Permissions personnalisées */
+.custom-permissions-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+.select-multiple {
+    width: 100%;
+    min-height: 200px;
+    padding: 12px;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    font-size: 14px;
+}
+.selected-permissions {
+    margin-top: 16px;
+    padding: 16px;
+    background: #f8fafc;
+    border-radius: 8px;
+    border: 1px solid #e2e8f0;
+    max-height: 200px;
+    overflow-y: auto;
+}
+
+/* ✅ KEY FIX: Navigation stays horizontal (zoom-proof) */
+.form-navigation{
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 16px;
+    margin-top: 40px;
+    padding-top: 24px;
+    border-top: 1px solid #e2e8f0;
+}
+.nav-left{ display:flex; justify-content:flex-start; }
+.nav-center{ display:flex; justify-content:center; gap:12px; flex-wrap:wrap; }
+.nav-right{ display:flex; justify-content:flex-end; }
+
+.nav-left, .nav-center, .nav-right{ min-width:0; }
+.form-navigation .btn-secondary,
+.form-navigation .btn-tertiary,
+.form-navigation .btn-success{
+    white-space: nowrap;
+}
+
+/* Aperçu utilisateur */
+.user-preview {
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+    overflow: hidden;
+    position: sticky;
+    top: 24px;
+    max-height: calc(100vh - 48px);
+}
+.preview-header {
+    padding: 20px 24px;
+    background: linear-gradient(135deg, #3b82f6, #6366f1);
+    color: white;
+}
+.preview-header h3 {
+    margin: 0;
+    font-size: 18px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.preview-content { padding: 24px; }
+.preview-avatar { display: flex; justify-content: center; margin-bottom: 24px; }
+.avatar-placeholder {
+    width: 100px; height: 100px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #3b82f6, #6366f1);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 36px;
+    font-weight: 600;
+    box-shadow: 0 8px 20px rgba(59, 130, 246, 0.3);
+}
+.preview-details { display: flex; flex-direction: column; gap: 12px; }
+.preview-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #f1f5f9;
+    gap: 12px;
+}
+.preview-label { font-size: 13px; color: #64748b; font-weight: 500; }
+.preview-value {
+    font-size: 14px;
+    color: #1e293b;
+    font-weight: 500;
+    text-align: right;
+    max-width: 180px;
+    word-break: break-word;
+}
+.preview-badge {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 500;
+}
+.preview-badge.active { background: #d1fae5; color: #065f46; }
+.preview-badge.warning { background: #fef3c7; color: #92400e; }
+.preview-badge.staff { background: #dbeafe; color: #1e40af; }
+.preview-badge.admin {
+    background: linear-gradient(135deg, #f59e0b, #fbbf24);
+    color: #7c2d12;
+}
+
+/* Messages d'erreur */
+.form-errors { margin-top: 8px; }
+.error-alert {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 16px;
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    border-radius: 8px;
+    color: #991b1b;
+    margin-bottom: 20px;
+}
+.error-alert i { color: #ef4444; font-size: 18px; flex-shrink: 0; }
+.error-content { flex: 1; }
+.error-message {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    color: #ef4444;
+    margin-top: 4px;
+}
+
+/* Boutons */
+.btn-primary, .btn-secondary, .btn-tertiary, .btn-success {
+    padding: 12px 24px;
+    border-radius: 8px;
+    font-weight: 600;
+    font-size: 14px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    transition: all 0.3s;
+    text-decoration: none;
+    border: none;
+}
+.btn-primary { background: linear-gradient(135deg, #3b82f6, #6366f1); color: white; }
+.btn-secondary { background: #f1f5f9; color: #475569; border: 1px solid #e2e8f0; }
+.btn-tertiary { background: transparent; color: #3b82f6; border: 1px solid #3b82f6; }
+.btn-success { background: linear-gradient(135deg, #10b981, #34d399); color: white; }
+
+.btn-primary:hover, .btn-success:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 16px rgba(0, 0, 0, 0.1);
+}
+.btn-secondary:hover { background: #e2e8f0; }
+.btn-tertiary:hover { background: #3b82f6; color: white; }
+.btn-primary:disabled, .btn-success:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+}
+
+/* Responsive */
+@media (max-width: 1100px) {
+    .modern-form-container { grid-template-columns: 1fr; }
+    .user-preview {
+        position: relative;
+        top: 0;
+        margin-top: 32px;
+        max-height: none;
+    }
+}
+
+@media (max-width: 768px) {
+    .user-creation-dashboard { padding: 16px; }
+    .creation-steps { flex-direction: column; gap: 16px; }
+    .form-grid { grid-template-columns: 1fr; }
+    .form-tabs { flex-direction: column; }
+    .groups-grid { grid-template-columns: 1fr; }
+
+    .form-navigation{
+        grid-template-columns: 1fr;
+        justify-items: center;
+    }
+    .nav-left, .nav-center, .nav-right{
+        width: 100%;
+        justify-content: center;
+    }
+}
+
+.form-navigation{
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 14px !important;
+}
+
+/* Left / Center / Right behave like 3 zones but can wrap safely */
+.form-navigation .nav-left{
+  flex: 1 1 260px !important;
+  display: flex !important;
+  justify-content: flex-start !important;
+}
+
+.form-navigation .nav-center{
+  flex: 0 1 auto !important;
+  display: flex !important;
+  gap: 12px !important;
+  flex-wrap: wrap !important;
+  justify-content: center !important;
+}
+
+.form-navigation .nav-right{
+  flex: 1 1 260px !important;
+  display: flex !important;
+  justify-content: flex-end !important;
+}
+
+/* Buttons never force overlap */
+.form-navigation .btn-secondary,
+.form-navigation .btn-tertiary,
+.form-navigation .btn-success{
+  max-width: 100% !important;
+  white-space: nowrap !important;
+}
+
+/* On smaller widths: stack nicely (still clean) */
+@media (max-width: 900px){
+  .form-navigation .nav-left,
+  .form-navigation .nav-center,
+  .form-navigation .nav-right{
+    flex: 1 1 100% !important;
+    justify-content: center !important;
+  }
+  .form-navigation .nav-left{ order: 1 !important; }
+  .form-navigation .nav-center{ order: 2 !important; }
+  .form-navigation .nav-right{ order: 3 !important; }
+}
+</style>
+
+
+<!-- JavaScript -->
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const tabs = document.querySelectorAll('.form-tab');
+    const tabContents = document.querySelectorAll('.form-tab-content');
+    const prevBtn = document.getElementById('prevTab');
+    const nextBtn = document.getElementById('nextTab');
+    const submitBtn = document.getElementById('submitForm');
+    const steps = document.querySelectorAll('.step');
+
+    let currentTab = 0;
+    const totalTabs = tabs.length;
+
+    function showTab(index) {
+        tabContents.forEach(content => content.classList.remove('active'));
+        tabs.forEach(tab => tab.classList.remove('active'));
+        steps.forEach(step => step.classList.remove('active'));
+
+        tabContents[index].classList.add('active');
+        tabs[index].classList.add('active');
+        steps[index].classList.add('active');
+
+        prevBtn.disabled = index === 0;
+
+        const isLast = (index === totalTabs - 1);
+        nextBtn.style.display = isLast ? 'none' : 'inline-flex';
+        submitBtn.style.display = isLast ? 'inline-flex' : 'none';
+
+        currentTab = index;
+    }
+
+    tabs.forEach((tab, index) => {
+        tab.addEventListener('click', () => showTab(index));
+    });
+
+    prevBtn.addEventListener('click', () => {
+        if (currentTab > 0) showTab(currentTab - 1);
+    });
+
+    nextBtn.addEventListener('click', () => {
+        if (validateTab(currentTab)) {
+            if (currentTab < totalTabs - 1) showTab(currentTab + 1);
+        }
+    });
+
+    function validateTab(tabIndex) {
+        let isValid = true;
+
+        if (tabIndex === 0) {
+            const username = document.getElementById('{{ form.username.id_for_label }}');
+            const email = document.getElementById('{{ form.email.id_for_label }}');
+
+            if (!username.value.trim()) {
+                showError(username, 'Le nom d\'utilisateur est requis');
+                isValid = false;
+            } else clearError(username);
+
+            if (!email.value.trim()) {
+                showError(email, 'L\'email est requis');
+                isValid = false;
+            } else if (!isValidEmail(email.value)) {
+                showError(email, 'Veuillez entrer un email valide');
+                isValid = false;
+            } else clearError(email);
+        }
+
+        if (tabIndex === 1) {
+            const password1 = document.getElementById('{{ form.password1.id_for_label }}');
+            const password2 = document.getElementById('{{ form.password2.id_for_label }}');
+
+            if (!password1.value) {
+                showError(password1, 'Le mot de passe est requis');
+                isValid = false;
+            } else if (password1.value.length < 8) {
+                showError(password1, 'Le mot de passe doit contenir au moins 8 caractères');
+                isValid = false;
+            } else clearError(password1);
+
+            if (!password2.value) {
+                showError(password2, 'La confirmation du mot de passe est requise');
+                isValid = false;
+            } else if (password1.value !== password2.value) {
+                showError(password2, 'Les mots de passe ne correspondent pas');
+                isValid = false;
+            } else clearError(password2);
+        }
+
+        return isValid;
+    }
+
+    function showError(input, message) {
+        input.classList.add('error');
+        const parent = input.closest('.form-group');
+        let container = parent.querySelector('.form-errors');
+        if (!container) {
+            container = document.createElement('div');
+            container.className = 'form-errors';
+            parent.appendChild(container);
+        }
+
+        const old = container.querySelector('.error-message');
+        if (old) old.remove();
+
+        const errorDiv = document.createElement('span');
+        errorDiv.className = 'error-message';
+        errorDiv.innerHTML = `<i class="fas fa-exclamation-circle"></i> ${message}`;
+        container.appendChild(errorDiv);
+    }
+
+    function clearError(input) {
+        input.classList.remove('error');
+        const parent = input.closest('.form-group');
+        const container = parent.querySelector('.form-errors');
+        const errorDiv = container ? container.querySelector('.error-message') : null;
+        if (errorDiv) errorDiv.remove();
+    }
+
+    function isValidEmail(email) {
+        const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        return re.test(email);
+    }
+
+    document.querySelectorAll('.password-toggle').forEach(toggle => {
+        toggle.addEventListener('click', function() {
+            const targetId = this.dataset.target;
+            const input = document.getElementById(targetId);
+            const icon = this.querySelector('i');
+
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.className = 'fas fa-eye-slash';
+            } else {
+                input.type = 'password';
+                icon.className = 'fas fa-eye';
+            }
+        });
+    });
+
+    const passwordInput = document.getElementById('{{ form.password1.id_for_label }}');
+    const strengthBar = document.getElementById('passwordStrength');
+    const strengthText = document.getElementById('strengthText');
+
+    if (passwordInput) {
+        passwordInput.addEventListener('input', function() {
+            const password = this.value;
+            let strength = 0;
+            let text = 'Faible';
+            let color = '#ef4444';
+
+            if (password.length >= 8) strength++;
+            if (/[A-Z]/.test(password)) strength++;
+            if (/[0-9]/.test(password)) strength++;
+            if (/[^A-Za-z0-9]/.test(password)) strength++;
+
+            switch(strength) {
+                case 0:
+                case 1: text = 'Faible'; color = '#ef4444'; break;
+                case 2: text = 'Moyen'; color = '#f59e0b'; break;
+                case 3: text = 'Bon'; color = '#10b981'; break;
+                case 4: text = 'Fort'; color = '#059669'; break;
+            }
+
+            strengthBar.style.width = `${strength * 25}%`;
+            strengthBar.style.background = color;
+            strengthText.textContent = `Force: ${text}`;
+            strengthText.style.color = color;
+        });
+    }
+
+    const password2Input = document.getElementById('{{ form.password2.id_for_label }}');
+    const matchDiv = document.getElementById('passwordMatch');
+
+    function checkPasswordMatch() {
+        const p1 = passwordInput.value;
+        const p2 = password2Input.value;
+
+        if (p1 && p2 && p1 === p2) {
+            matchDiv.classList.add('show');
+            matchDiv.style.color = '#10b981';
+            matchDiv.innerHTML = '<i class="fas fa-check-circle"></i><span>Les mots de passe correspondent</span>';
+        } else if (p1 && p2) {
+            matchDiv.classList.add('show');
+            matchDiv.style.color = '#ef4444';
+            matchDiv.innerHTML = '<i class="fas fa-times-circle"></i><span>Les mots de passe ne correspondent pas</span>';
+        } else {
+            matchDiv.classList.remove('show');
+        }
+    }
+
+    if (passwordInput && password2Input) {
+        passwordInput.addEventListener('input', checkPasswordMatch);
+        password2Input.addEventListener('input', checkPasswordMatch);
+    }
+
+    document.querySelectorAll('.role-quick-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const role = this.dataset.role;
+            document.querySelectorAll('.role-quick-btn').forEach(b => b.classList.remove('active'));
+            this.classList.add('active');
+            selectRoleGroups(role);
+        });
+    });
+
+    function selectRoleGroups(role) {
+        const groupCheckboxes = document.querySelectorAll('.group-checkbox input');
+        groupCheckboxes.forEach(cb => cb.checked = false);
+
+        switch(role) {
+            case 'admin':
+                groupCheckboxes.forEach(cb => cb.checked = true);
+                break;
+            case 'staff':
+                groupCheckboxes.forEach(cb => {
+                    if (cb.closest('.group-checkbox').dataset.groupId === '2') cb.checked = true;
+                });
+                break;
+        }
+        updatePreview();
+    }
+
+    document.getElementById('selectAllGroups')?.addEventListener('click', function() {
+        document.querySelectorAll('.group-checkbox input').forEach(cb => cb.checked = true);
+        updatePreview();
+    });
+
+    document.getElementById('deselectAllGroups')?.addEventListener('click', function() {
+        document.querySelectorAll('.group-checkbox input').forEach(cb => cb.checked = false);
+        updatePreview();
+    });
+
+    function updatePreview() {
+        const usernameInput = document.getElementById('{{ form.username.id_for_label }}');
+        if (usernameInput) {
+            document.getElementById('previewUsername').textContent = usernameInput.value || 'username';
+            document.getElementById('avatarInitials').textContent =
+                usernameInput.value ? usernameInput.value.substring(0, 2).toUpperCase() : 'UN';
+        }
+
+        const firstName = document.getElementById('{{ form.first_name.id_for_label }}')?.value || '';
+        const lastName = document.getElementById('{{ form.last_name.id_for_label }}')?.value || '';
+        document.getElementById('previewFullName').textContent =
+            `${firstName} ${lastName}`.trim() || 'Prénom Nom';
+
+        const email = document.getElementById('{{ form.email.id_for_label }}');
+        if (email) document.getElementById('previewEmail').textContent = email.value || 'email@example.com';
+
+        const isActive = document.getElementById('id_is_active')?.checked;
+        const statusBadge = document.getElementById('previewStatus');
+        if (isActive) {
+            statusBadge.textContent = 'Actif';
+            statusBadge.className = 'preview-badge active';
+        } else {
+            statusBadge.textContent = 'Inactif';
+            statusBadge.className = 'preview-badge warning';
+        }
+
+        const isStaff = document.getElementById('{{ form.is_staff.id_for_label }}')?.checked;
+        const typeBadge = document.getElementById('previewType');
+        if (isStaff) {
+            typeBadge.textContent = 'Staff';
+            typeBadge.className = 'preview-badge staff';
+        } else {
+            typeBadge.textContent = 'Utilisateur';
+            typeBadge.className = 'preview-badge';
+        }
+
+        const selectedGroups = Array.from(document.querySelectorAll('.group-checkbox input:checked'))
+            .map(cb => cb.closest('.group-checkbox').querySelector('.group-name').textContent);
+
+        const groupsElement = document.getElementById('previewGroups');
+        if (selectedGroups.length > 0) {
+            groupsElement.textContent = selectedGroups.slice(0, 3).join(', ');
+            if (selectedGroups.length > 3) groupsElement.textContent += ` (+${selectedGroups.length - 3})`;
+        } else {
+            groupsElement.textContent = 'Aucun';
+        }
+    }
+
+    document.querySelectorAll('input, select').forEach(input => {
+        input.addEventListener('change', updatePreview);
+        input.addEventListener('input', updatePreview);
+    });
+
+    document.getElementById('togglePermissions')?.addEventListener('click', function() {
+        const permsDiv = document.getElementById('customPermissions');
+        if (permsDiv.style.display === 'none') {
+            permsDiv.style.display = 'block';
+            this.innerHTML = '<i class="fas fa-minus"></i> Masquer les permissions';
+        } else {
+            permsDiv.style.display = 'none';
+            this.innerHTML = '<i class="fas fa-plus"></i> Ajouter des permissions';
+        }
+    });
+
+    document.getElementById('userCreationForm').addEventListener('submit', function(e) {
+        let isValid = true;
+        for (let i = 0; i < totalTabs; i++) {
+            if (!validateTab(i)) {
+                isValid = false;
+                showTab(i);
+                break;
+            }
+        }
+
+        if (!isValid) {
+            e.preventDefault();
+            alert('Veuillez corriger les erreurs dans le formulaire avant de soumettre.');
+        } else {
+            const originalText = submitBtn.innerHTML;
+            submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Création en cours...';
+            submitBtn.disabled = true;
+
+            setTimeout(() => {
+                submitBtn.innerHTML = originalText;
+                submitBtn.disabled = false;
+            }, 3000);
+        }
+    });
+
+    showTab(0);
+    updatePreview();
+});
+</script>
+{% endblock %}

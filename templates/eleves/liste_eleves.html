@@ -1,0 +1,1780 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Élèves - AZ GROUPS{% endblock %}
+{% block page_title %}Gestion des élèves{% endblock %}
+{% block current_page %}Élèves{% endblock %}
+
+{% block content %}
+<div class="students-dashboard">
+
+    <!-- En-tête avec statistiques -->
+    <div class="students-header">
+        <div class="header-content">
+            <h1><i class="fas fa-user-graduate"></i> Élèves</h1>
+            <p class="subtitle">Gérez l'ensemble des élèves inscrits dans votre établissement</p>
+        </div>
+        
+        <div class="header-stats">
+            <div class="stat-card">
+                <div class="stat-icon total">
+                    <i class="fas fa-users"></i>
+                </div>
+                <div class="stat-info">
+                    <span class="stat-value">{{ total_eleves }}</span>
+                    <span class="stat-label">Élèves total</span>
+                </div>
+            </div>
+            
+            <div class="stat-card">
+                <div class="stat-icon active">
+                    <i class="fas fa-check-circle"></i>
+                </div>
+                <div class="stat-info">
+                    <span class="stat-value">{{ eleves_actifs }}</span>
+                    <span class="stat-label">Actifs</span>
+                </div>
+            </div>
+            
+            <div class="stat-card">
+                <div class="stat-icon groups">
+                    <i class="fas fa-layer-group"></i>
+                </div>
+                <div class="stat-info">
+                    <span class="stat-value">{{ total_groupes }}</span>
+                    <span class="stat-label">Groupes</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filtres avancés -->
+    <div class="modern-filters">
+        <form method="get" class="filter-form">
+            <div class="filter-grid">
+                <!-- Recherche intelligente -->
+                <div class="filter-group">
+                    <label class="filter-label">
+                        <i class="fas fa-search"></i>
+                        Recherche
+                    </label>
+                    <div class="search-wrapper">
+                        <input type="text" 
+                               name="q" 
+                               value="{{ q|default:'' }}"
+                               placeholder="Nom, prénom, téléphone, email..."
+                               class="search-input">
+                        <i class="fas fa-search search-icon"></i>
+                    </div>
+                </div>
+
+                <!-- Niveau -->
+                <div class="filter-group">
+                    <label class="filter-label">
+                        <i class="fas fa-layer-group"></i>
+                        Niveau
+                    </label>
+                    <select name="niveau" class="select-input">
+                        <option value="">Tous les niveaux</option>
+                        {% for niveau in niveaux %}
+                            <option value="{{ niveau.id }}"
+                                    {% if niveau_selected == niveau.id|stringformat:"s" %}selected{% endif %}>
+                                {{ niveau.nom }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <!-- Groupe -->
+                <div class="filter-group">
+                    <label class="filter-label">
+                        <i class="fas fa-users"></i>
+                        Groupe
+                    </label>
+                    <select name="groupe" class="select-input">
+                        <option value="">Tous les groupes</option>
+                        {% for g in groupes %}
+                            <option value="{{ g.id }}"
+                                    {% if groupe_selected == g.id|stringformat:"s" %}selected{% endif %}>
+                                {{ g.nom }} - {{ g.niveau.nom }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <!-- Statut -->
+                <div class="filter-group">
+                    <label class="filter-label">
+                        <i class="fas fa-toggle-on"></i>
+                        Statut
+                    </label>
+                    <select name="actif" class="select-input">
+                        <option value="">Tous les statuts</option>
+                        <option value="1" {% if actif_selected == "1" %}selected{% endif %}>Actifs</option>
+                        <option value="0" {% if actif_selected == "0" %}selected{% endif %}>Inactifs</option>
+                    </select>
+                </div>
+
+                <!-- Date d'inscription -->
+                <div class="filter-group">
+                    <label class="filter-label">
+                        <i class="far fa-calendar-alt"></i>
+                        Date inscription
+                    </label>
+                    <div class="date-range">
+                        <input type="date" 
+                               name="date_debut" 
+                               value="{{ date_debut }}"
+                               class="date-input"
+                               placeholder="Début">
+                        <span class="date-separator">à</span>
+                        <input type="date" 
+                               name="date_fin" 
+                               value="{{ date_fin }}"
+                               class="date-input"
+                               placeholder="Fin">
+                    </div>
+                </div>
+            </div>
+
+            <div class="filter-actions">
+                <button type="submit" class="btn-primary">
+                    <i class="fas fa-filter"></i>
+                    Appliquer les filtres
+                </button>
+                <button type="button" class="btn-secondary" id="resetFilters">
+                    <i class="fas fa-redo"></i>
+                    Réinitialiser
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Actions rapides -->
+    <div class="quick-actions">
+        <div class="actions-left">
+            <a href="{% url 'eleves:ajouter_eleve' %}" class="btn-success">
+                <i class="fas fa-user-plus"></i>
+                Nouvel élève
+            </a>
+            <button class="btn-secondary" id="importBtn">
+                <i class="fas fa-file-import"></i>
+                Importer
+            </button>
+            <button class="btn-tertiary" id="batchActionsBtn">
+                <i class="fas fa-tasks"></i>
+                Actions groupées
+            </button>
+        </div>
+        
+        <div class="actions-right">
+            <div class="export-dropdown">
+                <button class="btn-export">
+                    <i class="fas fa-download"></i>
+                    Exporter
+                    <i class="fas fa-chevron-down"></i>
+                </button>
+                <div class="export-menu">
+                    <a href="{% url 'eleves:export_eleves_excel' %}?{{ request.GET.urlencode }}" class="export-item">
+                        <i class="fas fa-file-excel"></i> Excel (.xlsx)
+                    </a>
+
+                    <a href="{% url 'eleves:export_eleves_pdf' %}?{{ request.GET.urlencode }}" class="export-item">
+                        <i class="fas fa-file-pdf"></i> PDF
+                    </a>
+
+                    <a href="#" class="export-item" onclick="exportCSV()">
+                        <i class="fas fa-file-csv"></i>
+                        CSV
+                    </a>
+                </div>
+            </div>
+            
+            <button class="btn-tertiary" id="viewToggle">
+                <i class="fas fa-th-large"></i>
+                Vue cartes
+            </button>
+        </div>
+    </div>
+
+    <!-- Tableau des élèves -->
+    <div class="modern-table-container">
+        <div class="table-toolbar">
+            <div class="toolbar-left">
+                <div class="select-all">
+                    <input type="checkbox" id="selectAll">
+                    <label for="selectAll">Sélectionner tout</label>
+                </div>
+                <div class="selected-count">
+                    <span id="selectedCount">0</span> sélectionné(s)
+                </div>
+            </div>
+            <div class="toolbar-right">
+                <div class="table-search">
+                    <input type="text" placeholder="Rechercher dans le tableau..." id="tableSearch">
+                    <i class="fas fa-search"></i>
+                </div>
+            </div>
+        </div>
+        
+        <div class="table-responsive">
+            <table class="modern-table" id="studentsTable">
+                <thead>
+                    <tr>
+                        <th width="40">
+                            <input type="checkbox" id="headerCheckbox">
+                        </th>
+                        <th>
+                            <div class="table-header-cell">
+                                <span>Élève</span>
+                                <i class="fas fa-sort"></i>
+                            </div>
+                        </th>
+                        <th>
+                            <div class="table-header-cell">
+                                <span>Groupe</span>
+                                <i class="fas fa-sort"></i>
+                            </div>
+                        </th>
+                        <th>
+                            <div class="table-header-cell">
+                                <span>Niveau</span>
+                                <i class="fas fa-sort"></i>
+                            </div>
+                        </th>
+                        <th>Coordonnées</th>
+                        <th>Statut</th>
+                        <th class="text-center">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for eleve in eleves %}
+                    <tr class="student-row" 
+                        data-student-id="{{ eleve.pk }}"
+                        data-actif="{{ eleve.actif }}"
+                        data-groupe="{{ eleve.groupe.nom }}">
+                        <td>
+                            <input type="checkbox" class="row-checkbox" value="{{ eleve.pk }}">
+                        </td>
+                        <td>
+                            <div class="student-info-cell">
+                                <div class="student-avatar">
+                                    {{ eleve.prenom|first|upper }}{{ eleve.nom|first|upper }}
+                                </div>
+                                <div class="student-details">
+                                    <strong>{{ eleve.prenom }} {{ eleve.nom|upper }}</strong>
+                                    <div class="student-meta">
+                                        <span class="meta-item">
+                                            <i class="fas fa-id-card"></i>
+                                            ID: {{ eleve.pk|stringformat:"04d" }}
+                                        </span>
+                                        {% if eleve.date_naissance %}
+                                        <span class="meta-item">
+                                            <i class="fas fa-birthday-cake"></i>
+                                            {{ eleve.date_naissance|date:"d/m/Y" }}
+                                        </span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <div class="groupe-info">
+                                <span class="groupe-name">{{ eleve.groupe.nom }}</span>
+                                {% if eleve.groupe.horaire %}
+                                <small class="groupe-schedule">
+                                    <i class="far fa-clock"></i>
+                                    {{ eleve.groupe.horaire }}
+                                </small>
+                                {% endif %}
+                            </div>
+                        </td>
+                        <td>
+                            <span class="niveau-badge" 
+                                  style="background: {{ eleve.groupe.niveau.couleur|default:'#3b82f6' }}20; 
+                                         color: {{ eleve.groupe.niveau.couleur|default:'#3b82f6' }};">
+                                <i class="fas fa-layer-group"></i>
+                                {{ eleve.groupe.niveau.nom }}
+                            </span>
+                        </td>
+                        <td>
+                            <div class="contact-info">
+                                <div class="contact-item">
+                                    <i class="fas fa-phone"></i>
+                                    <span>{{ eleve.telephone|default:"Non renseigné" }}</span>
+                                </div>
+                                <div class="contact-item">
+                                    <i class="fas fa-envelope"></i>
+                                    <span>{{ eleve.email|default:"Non renseigné" }}</span>
+                                </div>
+                                {% if eleve.adresse %}
+                                <div class="contact-item">
+                                    <i class="fas fa-home"></i>
+                                    <span title="{{ eleve.adresse }}">{{ eleve.adresse|truncatechars:30 }}</span>
+                                </div>
+                                {% endif %}
+                            </div>
+                        </td>
+                        <td>
+                            {% if eleve.actif %}
+                            <span class="status-badge success">
+                                <i class="fas fa-check-circle"></i>
+                                Actif
+                            </span>
+                            {% else %}
+                            <span class="status-badge warning">
+                                <i class="fas fa-times-circle"></i>
+                                Inactif
+                            </span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="action-buttons">
+                                <a href="{% url 'eleves:detail_eleve' eleve.pk %}" 
+                                   class="btn-action btn-details" 
+                                   title="Dossier complet">
+                                    <i class="fas fa-folder-open"></i>
+                                </a>
+                                <a href="{% url 'eleves:modifier_eleve' eleve.pk %}" 
+                                   class="btn-action btn-edit" 
+                                   title="Modifier">
+                                    <i class="fas fa-edit"></i>
+                                </a>
+                                <a href="{% url 'eleves:supprimer_eleve' eleve.pk %}" 
+                                   class="btn-action btn-delete" 
+                                   title="Supprimer"
+                                   onclick="return confirm('Supprimer cet élève et toutes ses données associées ?');">
+                                    <i class="fas fa-trash"></i>
+                                </a>
+                                <div class="dropdown-action">
+                                    <button class="btn-action btn-more">
+                                        <i class="fas fa-ellipsis-v"></i>
+                                    </button>
+                                    <div class="dropdown-menu">
+                                        <a href="#" class="dropdown-item">
+                                            <i class="fas fa-file-invoice"></i>
+                                            Fiche élève
+                                        </a>
+                                        <a href="#" class="dropdown-item">
+                                            <i class="fas fa-chart-line"></i>
+                                            Statistiques
+                                        </a>
+                                        <a href="#" class="dropdown-item">
+                                            <i class="fas fa-envelope"></i>
+                                            Contacter
+                                        </a>
+                                        <a href="#" class="dropdown-item">
+                                            <i class="fas fa-exchange-alt"></i>
+                                            Changer groupe
+                                        </a>
+                                        <a href="#" class="dropdown-item toggle-status" 
+                                           data-student-id="{{ eleve.pk }}"
+                                           data-current-status="{{ eleve.actif }}">
+                                            <i class="fas fa-toggle-{{ eleve.actif|yesno:'on,off' }}"></i>
+                                            {{ eleve.actif|yesno:'Désactiver,Activer' }}
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7">
+                            <div class="empty-state">
+                                <i class="fas fa-user-graduate fa-3x"></i>
+                                <h4>Aucun élève trouvé</h4>
+                                <p>Utilisez les filtres pour affiner votre recherche ou ajoutez un nouvel élève</p>
+                                <a href="{% url 'eleves:ajouter_eleve' %}" class="btn-primary">
+                                    <i class="fas fa-plus"></i>
+                                    Ajouter un élève
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        <!-- Pagination -->
+        {% if eleves.has_other_pages %}
+        <div class="pagination-container">
+            <div class="pagination-info">
+                Affichage de {{ eleves.start_index }} à {{ eleves.end_index }} 
+                sur {{ eleves.paginator.count }} élèves
+            </div>
+            <div class="pagination-controls">
+                {% if eleves.has_previous %}
+                <a href="?page={{ eleves.previous_page_number }}{% for key,value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}" 
+                   class="pagination-btn">
+                    <i class="fas fa-chevron-left"></i>
+                </a>
+                {% endif %}
+                
+                {% for num in eleves.paginator.page_range %}
+                    {% if eleves.number == num %}
+                    <span class="pagination-btn active">{{ num }}</span>
+                    {% elif num > eleves.number|add:'-3' and num < eleves.number|add:'3' %}
+                    <a href="?page={{ num }}{% for key,value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}" 
+                       class="pagination-btn">{{ num }}</a>
+                    {% endif %}
+                {% endfor %}
+                
+                {% if eleves.has_next %}
+                <a href="?page={{ eleves.next_page_number }}{% for key,value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}" 
+                   class="pagination-btn">
+                    <i class="fas fa-chevron-right"></i>
+                </a>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Vue cartes -->
+    <div class="cards-view" id="cardsView" style="display: none;">
+        <div class="cards-grid">
+            {% for eleve in eleves %}
+            <div class="student-card" data-actif="{{ eleve.actif }}">
+                <div class="card-header">
+                    <div class="student-avatar large">
+                        {{ eleve.prenom|first|upper }}{{ eleve.nom|first|upper }}
+                    </div>
+                    <div class="student-info">
+                        <h4>{{ eleve.prenom }} {{ eleve.nom|upper }}</h4>
+                        <p>{{ eleve.groupe.niveau.nom }} • {{ eleve.groupe.nom }}</p>
+                    </div>
+                    <div class="card-actions">
+                        <input type="checkbox" class="card-checkbox" value="{{ eleve.pk }}">
+                    </div>
+                </div>
+                
+                <div class="card-body">
+                    <div class="card-row">
+                        <i class="fas fa-phone"></i>
+                        <span>{{ eleve.telephone|default:"-" }}</span>
+                    </div>
+                    <div class="card-row">
+                        <i class="fas fa-envelope"></i>
+                        <span>{{ eleve.email|default:"-" }}</span>
+                    </div>
+                    {% if eleve.date_naissance %}
+                    <div class="card-row">
+                        <i class="fas fa-birthday-cake"></i>
+                        <span>{{ eleve.date_naissance|date:"d/m/Y" }}</span>
+                    </div>
+                    {% endif %}
+                    <div class="card-row">
+                        <i class="fas fa-calendar-alt"></i>
+                        <span>Inscrit le {{ eleve.date_inscription|date:"d/m/Y" }}</span>
+                    </div>
+                </div>
+                
+                <div class="card-footer">
+                    <div class="card-status-container">
+                        {% if eleve.actif %}
+                        <span class="card-status success">Actif</span>
+                        {% else %}
+                        <span class="card-status warning">Inactif</span>
+                        {% endif %}
+                    </div>
+                    <div class="card-actions">
+                        <a href="{% url 'eleves:detail_eleve' eleve.pk %}" 
+                           class="btn-icon" title="Dossier">
+                            <i class="fas fa-folder-open"></i>
+                        </a>
+                        <a href="{% url 'eleves:modifier_eleve' eleve.pk %}" 
+                           class="btn-icon" title="Modifier">
+                            <i class="fas fa-edit"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<!-- Modal d'import -->
+<div class="modal-overlay" id="importModal" style="display: none;">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3><i class="fas fa-file-import"></i> Importer des élèves</h3>
+            <button class="modal-close" onclick="closeModal()">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <div class="modal-body">
+            <p>Importez une liste d'élèves depuis un fichier Excel ou CSV</p>
+            <form id="importForm" enctype="multipart/form-data">
+                <div class="form-group">
+                    <label for="importFile">Fichier à importer</label>
+                    <input type="file" id="importFile" accept=".xlsx,.xls,.csv">
+                    <small>Formats supportés: Excel (.xlsx, .xls) ou CSV</small>
+                </div>
+                <div class="form-group">
+                    <label for="importGroup">Assigner au groupe</label>
+                    <select id="importGroup" class="select-input">
+                        <option value="">Choisir un groupe</option>
+                        {% for g in groupes %}
+                        <option value="{{ g.id }}">{{ g.nom }} - {{ g.niveau.nom }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn-secondary" onclick="closeModal()">Annuler</button>
+                    <button type="submit" class="btn-primary">Importer</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Styles CSS -->
+<style>
+/* ╔════════════════════════════════════╗
+   ║   ÉLÈVES – THEME AZ GROUPS        ║
+   ╚════════════════════════════════════╝ */
+
+/* LAYOUT GLOBAL --------------------------------------------------- */
+
+.students-dashboard {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    padding: 4px 0;
+}
+
+/* ╔════════════════════════════════════╗
+   ║  EN-TÊTE + CARTES STATISTIQUES     ║
+   ╚════════════════════════════════════╝ */
+
+.students-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+    gap: 20px;
+}
+
+.header-content h1 {
+    color: #0f172a;
+    font-size: 26px;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    letter-spacing: .01em;
+}
+
+.header-content h1 i {
+    background: linear-gradient(135deg, #6366f1, #ec4899);
+    -webkit-background-clip: text;
+    color: transparent;
+}
+
+.subtitle {
+    color: #6b7280;
+    font-size: 14px;
+    margin-top: 6px;
+}
+
+.header-stats {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+}
+
+/* Cartes KPI */
+
+.stat-card {
+    background:
+        radial-gradient(circle at top left, rgba(236,72,153,0.16), transparent 55%),
+        radial-gradient(circle at bottom right, rgba(59,130,246,0.15), transparent 55%),
+        #0f172a;
+    border-radius: 18px;
+    padding: 16px 18px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    box-shadow: 0 14px 32px rgba(15,23,42,0.75);
+    transition: transform .18s ease, box-shadow .18s ease;
+    min-width: 210px;
+    position: relative;
+    overflow: hidden;
+}
+
+.stat-card::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    border: 1px solid rgba(148,163,184,0.35);
+    pointer-events: none;
+}
+
+.stat-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 18px 40px rgba(15,23,42,0.9);
+}
+
+.stat-icon {
+    width: 50px;
+    height: 50px;
+    border-radius: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    color: #f9fafb;
+}
+
+.stat-icon.total {
+    background: linear-gradient(135deg, #22c55e, #4ade80);
+    box-shadow: 0 8px 20px rgba(34,197,94,0.7);
+}
+
+.stat-icon.active {
+    background: linear-gradient(135deg, #6366f1, #22c55e);
+    box-shadow: 0 8px 20px rgba(99,102,241,0.7);
+}
+
+.stat-icon.groups {
+    background: linear-gradient(135deg, #8b5cf6, #ec4899);
+    box-shadow: 0 8px 20px rgba(139,92,246,0.7);
+}
+
+.stat-info {
+    display: flex;
+    flex-direction: column;
+}
+
+.stat-value {
+    font-size: 22px;
+    font-weight: 700;
+    color: #e5e7eb;
+}
+
+.stat-label {
+    font-size: 11px;
+    color: #cbd5f5;
+    text-transform: uppercase;
+    letter-spacing: .12em;
+}
+
+/* ╔════════════════════════════════════╗
+   ║            FILTRES AVANCÉS         ║
+   ╚════════════════════════════════════╝ */
+
+.modern-filters {
+    background: #ffffff;
+    border-radius: 16px;
+    padding: 18px 18px 16px;
+    margin-bottom: 12px;
+    box-shadow: 0 12px 30px rgba(148,163,184,0.35);
+    border: 1px solid #e5e7eb;
+}
+
+.filter-form {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.filter-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 14px;
+}
+
+.filter-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.filter-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: #6b7280;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    text-transform: uppercase;
+    letter-spacing: .09em;
+}
+
+.filter-label i {
+    font-size: .9rem;
+    color: #4f46e5;
+}
+
+/* Recherche */
+
+.search-wrapper {
+    position: relative;
+}
+
+.search-input {
+    width: 100%;
+    padding: 10px 14px 10px 36px;
+    border: 1px solid #d1d5db;
+    border-radius: 999px;
+    font-size: 13px;
+    background: #f9fafb;
+    transition: all .2s ease;
+}
+
+.search-input:focus {
+    outline: none;
+    border-color: #6366f1;
+    box-shadow: 0 0 0 1px rgba(99,102,241,0.25);
+    background: #ffffff;
+}
+
+.search-icon {
+    position: absolute;
+    left: 11px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #9ca3af;
+    font-size: .85rem;
+}
+
+/* Inputs filtres */
+
+.date-range {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.date-separator {
+    color: #6b7280;
+    font-size: 12px;
+}
+
+.date-input,
+.select-input {
+    padding: 9px 12px;
+    border: 1px solid #d1d5db;
+    border-radius: 12px;
+    font-size: 13px;
+    width: 100%;
+    background: #f9fafb;
+    transition: all .18s ease;
+}
+
+.date-input:focus,
+.select-input:focus {
+    outline: none;
+    border-color: #6366f1;
+    box-shadow: 0 0 0 1px rgba(99,102,241,0.25);
+    background: #ffffff;
+}
+
+/* Boutons filtres */
+
+.filter-actions {
+    display: flex;
+    gap: 10px;
+    justify-content: flex-end;
+    border-top: 1px solid #e5e7eb;
+    padding-top: 14px;
+}
+
+/* ╔════════════════════════════════════╗
+   ║          ACTIONS RAPIDES           ║
+   ╚════════════════════════════════════╝ */
+
+.quick-actions {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.actions-left,
+.actions-right {
+    display: flex;
+    gap: 10px;
+}
+
+/* Boutons (mêmes styles que paiements/inscriptions) */
+
+.btn-success,
+.btn-primary,
+.btn-secondary,
+.btn-tertiary,
+.btn-export {
+    padding: 9px 18px;
+    border-radius: 999px;
+    font-weight: 600;
+    font-size: 13px;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    cursor: pointer;
+    transition: all .18s ease;
+    text-decoration: none;
+    border: none;
+    white-space: nowrap;
+}
+
+.btn-success {
+    background: linear-gradient(135deg, #22c55e, #4ade80);
+    color: #ffffff;
+    box-shadow: 0 8px 22px rgba(34,197,94,0.55);
+}
+
+.btn-primary {
+    background: linear-gradient(135deg, #6366f1, #ec4899);
+    color: #ffffff;
+    box-shadow: 0 8px 22px rgba(99,102,241,0.55);
+}
+
+.btn-secondary {
+    background: #e5e7eb;
+    color: #111827;
+    border: 1px solid #d1d5db;
+}
+
+.btn-tertiary {
+    background: transparent;
+    color: #4f46e5;
+    border: 1px solid #4f46e5;
+}
+
+.btn-export {
+    background: #0f172a;
+    color: #e5e7eb;
+    box-shadow: 0 10px 26px rgba(15,23,42,0.7);
+}
+
+.btn-success:hover,
+.btn-primary:hover,
+.btn-export:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 12px 30px rgba(15,23,42,0.65);
+}
+
+.btn-secondary:hover {
+    background: #d1d5db;
+}
+
+.btn-tertiary:hover {
+    background: #4f46e5;
+    color: #ffffff;
+}
+
+/* Dropdown export */
+
+.export-dropdown {
+    position: relative;
+}
+
+.export-menu {
+    position: absolute;
+    top: 105%;
+    right: 0;
+    background: #ffffff;
+    border-radius: 14px;
+    box-shadow: 0 18px 45px rgba(15,23,42,0.22);
+    min-width: 210px;
+    z-index: 40;
+    display: none;
+    padding: 6px 0;
+}
+
+.export-dropdown:hover .export-menu {
+    display: block;
+}
+
+.export-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 14px;
+    color: #374151;
+    text-decoration: none;
+    font-size: 13px;
+    transition: background .14s ease, transform .08s ease;
+}
+
+.export-item i {
+    width: 18px;
+    text-align: center;
+}
+
+.export-item:hover {
+    background: #f3f4ff;
+    transform: translateX(2px);
+}
+
+/* ╔════════════════════════════════════╗
+   ║        TABLEAU DES ÉLÈVES          ║
+   ╚════════════════════════════════════╝ */
+
+.modern-table-container {
+    background: #ffffff;
+    border-radius: 18px;
+    overflow: hidden;
+    box-shadow: 0 14px 35px rgba(148,163,184,0.45);
+    border: 1px solid #e5e7eb;
+}
+
+.table-toolbar {
+    padding: 12px 18px;
+    background: #f9fafb;
+    border-bottom: 1px solid #e5e7eb;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13px;
+}
+
+.toolbar-left,
+.toolbar-right {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.select-all {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    color: #4b5563;
+}
+
+/* Recherche tableau */
+
+.table-search {
+    position: relative;
+}
+
+.table-search input {
+    padding: 7px 14px 7px 34px;
+    border: 1px solid #d1d5db;
+    border-radius: 999px;
+    width: 260px;
+    font-size: 13px;
+}
+
+.table-search i {
+    position: absolute;
+    left: 11px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #9ca3af;
+    font-size: .85rem;
+}
+
+.table-responsive {
+    overflow-x: auto;
+}
+
+.modern-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+
+.modern-table th {
+    background: #f3f4ff;
+    padding: 12px 14px;
+    text-align: left;
+    font-weight: 600;
+    color: #374151;
+    border-bottom: 1px solid #e5e7eb;
+}
+
+.table-header-cell {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    color: #6b7280;
+}
+
+.table-header-cell i {
+    font-size: .75rem;
+    color: #9ca3af;
+}
+
+.modern-table td {
+    padding: 11px 14px;
+    border-bottom: 1px solid #f1f5f9;
+    vertical-align: middle;
+}
+
+.student-row:hover {
+    background: #f9fafb;
+}
+
+/* Cellules élève */
+
+.student-info-cell {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.student-avatar {
+    width: 34px;
+    height: 34px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #6366f1, #ec4899);
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 600;
+    font-size: 13px;
+    box-shadow: 0 8px 18px rgba(99,102,241,0.6);
+}
+
+.student-details {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.student-details strong {
+    color: #0f172a;
+    font-size: 13px;
+}
+
+.student-meta {
+    display: flex;
+    gap: 10px;
+    margin-top: 2px;
+    flex-wrap: wrap;
+}
+
+.meta-item {
+    font-size: 11px;
+    color: #6b7280;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+}
+
+.meta-item i {
+    font-size: .8rem;
+    color: #9ca3af;
+}
+
+.groupe-info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.groupe-name {
+    font-weight: 500;
+    color: #111827;
+}
+
+.groupe-schedule {
+    font-size: 11px;
+    color: #6b7280;
+}
+
+.niveau-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 11px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+/* Coordonnées */
+
+.contact-info {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.contact-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: #4b5563;
+}
+
+.contact-item i {
+    color: #9ca3af;
+    width: 15px;
+}
+
+/* Statut */
+
+.status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 11px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.status-badge i {
+    font-size: .85rem;
+}
+
+.status-badge.success {
+    background: #dcfce7;
+    color: #166534;
+}
+
+.status-badge.warning {
+    background: #fee2e2;
+    color: #b91c1c;
+}
+
+/* Actions */
+
+.action-buttons {
+    display: flex;
+    gap: 6px;
+    justify-content: center;
+}
+
+.btn-action {
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+    color: #6b7280;
+    transition: all .16s ease;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+}
+
+.btn-action i {
+    font-size: .8rem;
+}
+
+.btn-action:hover {
+    background: #e5e7eb;
+    color: #111827;
+    transform: translateY(-1px);
+}
+
+.btn-details:hover {
+    background: #e0f2fe;
+    color: #0369a1;
+}
+
+.btn-edit:hover {
+    background: #dbeafe;
+    color: #1d4ed8;
+}
+
+.btn-delete:hover {
+    background: #fee2e2;
+    color: #b91c1c;
+}
+
+/* Menu déroulant des actions */
+
+.dropdown-action {
+    position: relative;
+}
+
+.dropdown-menu {
+    position: absolute;
+    top: 105%;
+    right: 0;
+    background: #ffffff;
+    border-radius: 12px;
+    box-shadow: 0 18px 40px rgba(15,23,42,0.4);
+    min-width: 190px;
+    z-index: 50;
+    display: none;
+    padding: 4px 0;
+}
+
+.dropdown-action:hover .dropdown-menu {
+    display: block;
+}
+
+.dropdown-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px;
+    color: #374151;
+    text-decoration: none;
+    font-size: 13px;
+}
+
+.dropdown-item i {
+    width: 18px;
+    text-align: center;
+}
+
+.dropdown-item:hover {
+    background: #f3f4ff;
+}
+
+/* ╔════════════════════════════════════╗
+   ║             VUE CARTES             ║
+   ╚════════════════════════════════════╝ */
+
+.cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 20px;
+    padding: 20px;
+}
+
+.student-card {
+    background: #ffffff;
+    border-radius: 18px;
+    overflow: hidden;
+    box-shadow: 0 14px 35px rgba(148,163,184,0.35);
+    border: 1px solid #e5e7eb;
+    transition: transform .2s ease, box-shadow .2s ease;
+}
+
+.student-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 18px 40px rgba(148,163,184,0.55);
+}
+
+.card-header {
+    padding: 16px 18px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    border-bottom: 1px solid #e5e7eb;
+}
+
+.student-avatar.large {
+    width: 54px;
+    height: 54px;
+    font-size: 18px;
+}
+
+.card-header .student-info h4 {
+    margin: 0;
+    font-size: 14px;
+    color: #0f172a;
+}
+
+.card-header .student-info p {
+    margin: 2px 0 0;
+    font-size: 12px;
+    color: #6b7280;
+}
+
+.card-actions {
+    margin-left: auto;
+}
+
+.card-body {
+    padding: 16px 18px;
+}
+
+.card-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 0;
+    border-bottom: 1px solid #f3f4ff;
+    font-size: 13px;
+    color: #4b5563;
+}
+
+.card-row:last-child {
+    border-bottom: none;
+}
+
+.card-row i {
+    color: #6366f1;
+    width: 16px;
+}
+
+.card-footer {
+    padding: 12px 18px 14px;
+    background: #f9fafb;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.card-status-container {
+    flex: 1;
+}
+
+.card-status {
+    padding: 5px 11px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.card-status.success {
+    background: #dcfce7;
+    color: #166534;
+}
+
+.card-status.warning {
+    background: #fee2e2;
+    color: #b91c1c;
+}
+
+.btn-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #6b7280;
+    text-decoration: none;
+    transition: all .16s ease;
+    background: transparent;
+}
+
+.btn-icon:hover {
+    background: #e5e7eb;
+    color: #111827;
+}
+
+/* ╔════════════════════════════════════╗
+   ║             PAGINATION             ║
+   ╚════════════════════════════════════╝ */
+
+.pagination-container {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 16px 14px;
+    border-top: 1px solid #e5e7eb;
+    gap: 10px;
+    font-size: 12px;
+    color: #6b7280;
+}
+
+.pagination-controls {
+    display: flex;
+    gap: 6px;
+}
+
+.pagination-btn {
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #f3f4ff;
+    color: #4b5563;
+    text-decoration: none;
+    transition: all .14s ease;
+    font-size: 12px;
+}
+
+.pagination-btn:hover {
+    background: #e0e7ff;
+}
+
+.pagination-btn.active {
+    background: linear-gradient(135deg,#6366f1,#ec4899);
+    color: #ffffff;
+    box-shadow: 0 8px 20px rgba(99,102,241,0.6);
+}
+
+/* ╔════════════════════════════════════╗
+   ║               MODAL IMPORT         ║
+   ╚════════════════════════════════════╝ */
+
+.modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(15,23,42,0.55);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+}
+
+.modal-content {
+    background: #ffffff;
+    border-radius: 18px;
+    width: 90%;
+    max-width: 520px;
+    max-height: 90vh;
+    overflow-y: auto;
+    box-shadow: 0 20px 50px rgba(15,23,42,0.75);
+    padding-bottom: 12px;
+}
+
+.modal-header {
+    padding: 12px 16px 8px;
+    border-bottom: 1px solid #e5e7eb;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.modal-header h3 {
+    margin: 0;
+    font-size: 16px;
+    color: #0f172a;
+}
+
+.modal-body {
+    padding: 12px 16px 14px;
+    font-size: 13px;
+    color: #374151;
+}
+
+.form-group {
+    margin-bottom: 14px;
+}
+
+.form-group label {
+    display: block;
+    margin-bottom: 6px;
+    font-weight: 500;
+    color: #475569;
+}
+
+.modal-actions {
+    display: flex;
+    gap: 10px;
+    justify-content: flex-end;
+    margin-top: 14px;
+}
+
+/* ╔════════════════════════════════════╗
+   ║               ÉTAT VIDE            ║
+   ╚════════════════════════════════════╝ */
+
+.empty-state {
+    text-align: center;
+    padding: 38px 20px;
+    color: #6b7280;
+}
+
+.empty-state i {
+    margin-bottom: 12px;
+    color: #cbd5f5;
+}
+
+.empty-state h4 {
+    color: #111827;
+    margin-bottom: 6px;
+    font-size: 16px;
+}
+
+/* ╔════════════════════════════════════╗
+   ║               RESPONSIVE           ║
+   ╚════════════════════════════════════╝ */
+
+@media (max-width: 1024px) {
+    .students-header {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .header-stats {
+        flex-wrap: wrap;
+    }
+
+    .stat-card {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .filter-grid {
+        grid-template-columns: repeat(2, minmax(0,1fr));
+    }
+
+    .cards-grid {
+        grid-template-columns: repeat(2, minmax(0,1fr));
+    }
+}
+
+@media (max-width: 768px) {
+    .students-dashboard {
+        padding: 0;
+    }
+
+    .filter-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .quick-actions {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .actions-left,
+    .actions-right {
+        width: 100%;
+        justify-content: center;
+        flex-wrap: wrap;
+    }
+
+    .cards-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .table-toolbar {
+        flex-direction: column;
+        gap: 10px;
+        align-items: flex-start;
+    }
+
+    .table-search input {
+        width: 100%;
+    }
+}
+
+</style>
+
+<!-- JavaScript -->
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Réinitialisation des filtres
+    document.getElementById('resetFilters').addEventListener('click', function() {
+        document.querySelectorAll('.search-input, .date-input, .select-input').forEach(input => {
+            input.value = '';
+        });
+        document.querySelector('.filter-form').submit();
+    });
+    
+    // Toggle vue tableau/cartes
+    document.getElementById('viewToggle').addEventListener('click', function() {
+        const tableView = document.getElementById('studentsTable').closest('.table-responsive');
+        const cardsView = document.getElementById('cardsView');
+        
+        if (tableView.style.display === 'none') {
+            tableView.style.display = 'block';
+            cardsView.style.display = 'none';
+            this.innerHTML = '<i class="fas fa-th-large"></i> Vue cartes';
+        } else {
+            tableView.style.display = 'none';
+            cardsView.style.display = 'block';
+            this.innerHTML = '<i class="fas fa-list"></i> Vue tableau';
+        }
+    });
+    
+    // Sélection multiple
+    const selectAll = document.getElementById('selectAll');
+    const headerCheckbox = document.getElementById('headerCheckbox');
+    const rowCheckboxes = document.querySelectorAll('.row-checkbox');
+    const cardCheckboxes = document.querySelectorAll('.card-checkbox');
+    
+    function updateSelectionCount() {
+        const selectedCount = document.querySelectorAll('.row-checkbox:checked, .card-checkbox:checked').length;
+        document.getElementById('selectedCount').textContent = selectedCount;
+    }
+    
+    selectAll?.addEventListener('change', function() {
+        const isChecked = this.checked;
+        rowCheckboxes.forEach(cb => cb.checked = isChecked);
+        cardCheckboxes.forEach(cb => cb.checked = isChecked);
+        updateSelectionCount();
+    });
+    
+    headerCheckbox?.addEventListener('change', function() {
+        const isChecked = this.checked;
+        rowCheckboxes.forEach(cb => cb.checked = isChecked);
+        updateSelectionCount();
+    });
+    
+    [...rowCheckboxes, ...cardCheckboxes].forEach(checkbox => {
+        checkbox.addEventListener('change', updateSelectionCount);
+    });
+    
+    // Recherche dans le tableau
+    document.getElementById('tableSearch')?.addEventListener('input', function() {
+        const searchTerm = this.value.toLowerCase();
+        const rows = document.querySelectorAll('.student-row');
+        
+        rows.forEach(row => {
+            const text = row.textContent.toLowerCase();
+            row.style.display = text.includes(searchTerm) ? '' : 'none';
+        });
+    });
+    
+    // Tri du tableau
+    document.querySelectorAll('.table-header-cell').forEach(header => {
+        header.addEventListener('click', function() {
+            const field = this.querySelector('span').textContent.toLowerCase();
+            const currentOrder = this.classList.contains('asc') ? 'desc' : 'asc';
+            
+            // Réinitialiser tous les tris
+            document.querySelectorAll('.table-header-cell').forEach(h => {
+                h.classList.remove('asc', 'desc');
+            });
+            
+            // Appliquer le tri actuel
+            this.classList.add(currentOrder);
+            
+            // Trier les données
+            sortTable(field, currentOrder);
+        });
+    });
+    
+    function sortTable(field, order) {
+        const tbody = document.querySelector('#studentsTable tbody');
+        const rows = Array.from(tbody.querySelectorAll('tr'));
+        
+        rows.sort((a, b) => {
+            let aValue, bValue;
+            
+            switch(field) {
+                case 'élève':
+                    aValue = a.querySelector('.student-details strong').textContent;
+                    bValue = b.querySelector('.student-details strong').textContent;
+                    break;
+                case 'groupe':
+                    aValue = a.querySelector('.groupe-name').textContent;
+                    bValue = b.querySelector('.groupe-name').textContent;
+                    break;
+                case 'niveau':
+                    aValue = a.querySelector('.niveau-badge').textContent;
+                    bValue = b.querySelector('.niveau-badge').textContent;
+                    break;
+                default:
+                    return 0;
+            }
+            
+            const comparison = aValue.localeCompare(bValue, 'fr', { sensitivity: 'base' });
+            return order === 'asc' ? comparison : -comparison;
+        });
+        
+        // Réorganiser les lignes
+        rows.forEach(row => tbody.appendChild(row));
+    }
+    
+    // Import modal
+    document.getElementById('importBtn').addEventListener('click', function() {
+        document.getElementById('importModal').style.display = 'flex';
+    });
+    
+    window.closeModal = function() {
+        document.getElementById('importModal').style.display = 'none';
+    };
+    
+    // Actions groupées
+    document.getElementById('batchActionsBtn').addEventListener('click', function() {
+        const selected = document.querySelectorAll('.row-checkbox:checked, .card-checkbox:checked');
+        if (selected.length === 0) {
+            alert('Veuillez sélectionner au moins un élève');
+            return;
+        }
+        
+        const actions = [
+            'Exporter sélection',
+            'Changer statut',
+            'Affecter à un groupe',
+            'Envoyer email groupé',
+            'Générer fiches'
+        ];
+        
+        const action = prompt(`Actions disponibles:\n${actions.join('\n')}\n\nEntrez le numéro de l'action:`);
+        
+        if (action) {
+            // Implémentation des actions groupées
+            alert(`Action ${action} sur ${selected.length} élèves`);
+        }
+    });
+    
+    // Toggle statut élève
+    document.querySelectorAll('.toggle-status').forEach(button => {
+        button.addEventListener('click', function(e) {
+            e.preventDefault();
+            const studentId = this.dataset.studentId;
+            const currentStatus = this.dataset.currentStatus === 'True';
+            
+            if (confirm(`Voulez-vous vraiment ${currentStatus ? 'désactiver' : 'activer'} cet élève ?`)) {
+                // Envoyer la requête AJAX
+                fetch(`/eleves/${studentId}/toggle-status/`, {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRFToken': getCookie('csrftoken'),
+                        'Content-Type': 'application/json'
+                    }
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        location.reload();
+                    } else {
+                        alert('Erreur lors du changement de statut');
+                    }
+                })
+                .catch(error => {
+                    console.error('Erreur:', error);
+                    alert('Erreur lors du changement de statut');
+                });
+            }
+        });
+    });
+    
+    // Fonction pour récupérer le token CSRF
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+    
+    // Export CSV
+    window.exportCSV = function() {
+        alert('Export CSV en cours de préparation...');
+        // Implémentation de l'export CSV
+    };
+    
+    // Gestion des dates
+    const dateInputs = document.querySelectorAll('.date-input');
+    dateInputs.forEach(input => {
+        input.addEventListener('change', function() {
+            if (this.name === 'date_debut' || this.name === 'date_fin') {
+                const start = document.querySelector('[name="date_debut"]').value;
+                const end = document.querySelector('[name="date_fin"]').value;
+                
+                if (start && end && new Date(start) > new Date(end)) {
+                    alert('La date de début doit être antérieure à la date de fin');
+                    this.value = '';
+                }
+            }
+        });
+    });
+});
+</script>
+{% endblock %}

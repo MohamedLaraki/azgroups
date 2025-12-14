@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Liste des inscriptions</title>
+
+    <style>
+        body { font-family: DejaVu Sans, sans-serif; font-size: 11px; }
+        h1 { text-align: center; margin-bottom: 15px; }
+
+        table { width: 100%; border-collapse: collapse; }
+        th, td {
+            border: 1px solid #444;
+            padding: 4px 6px;
+        }
+        th { background: #eee; }
+    </style>
+
+</head>
+<body>
+
+<h1>Liste des inscriptions</h1>
+
+<table>
+    <thead>
+        <tr>
+            <th>Élève</th>
+            <th>Niveau</th>
+            <th>Groupe</h>
+            <th>Année</th>
+            <th>Statut</th>
+            <th>Frais</th>
+            <th>Payé</th>
+            <th>Reste</th>
+            <th>Date</th>
+        </tr>
+    </thead>
+
+    <tbody>
+        {% for ins in inscriptions %}
+            <tr>
+                <td>{{ ins.eleve }}</td>
+                <td>{{ ins.groupe.niveau }}</td>   {# 👈 plus .nom #}
+                <td>{{ ins.groupe }}</td>
+                <td>{{ ins.annee_scolaire }}</td>  {# 👈 plus .nom #}
+                <td>{{ ins.statut }}</td>
+                <td>{{ ins.frais_scolarite }} MAD</td>
+                <td>{{ ins.montant_paye }} MAD</td>
+                <td>{{ ins.reste_a_payer }} MAD</td>
+                <td>{{ ins.date_inscription|date:"d/m/Y" }}</td>
+            </tr>
+        {% empty %}
+            <tr><td colspan="9">Aucune inscription.</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+
+</body>
+</html>

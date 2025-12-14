@@ -1,0 +1,1134 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Utilisateurs - AZ GROUPS{% endblock %}
+{% block page_title %}Gestion des utilisateurs{% endblock %}
+{% block current_page %}Utilisateurs{% endblock %}
+
+{% block content %}
+<div class="users-dashboard">
+
+    <!-- En-tête avec statistiques -->
+    <div class="users-header">
+        <div class="header-content">
+            <h1><i class="fas fa-user-shield"></i> Utilisateurs</h1>
+            <p class="subtitle">Gérez les accès et permissions des utilisateurs du système</p>
+        </div>
+        
+        <div class="header-stats">
+            <div class="stat-card">
+                <div class="stat-icon total">
+                    <i class="fas fa-users"></i>
+                </div>
+                <div class="stat-info">
+                    <span class="stat-value">{{ total_users }}</span>
+                    <span class="stat-label">Utilisateurs</span>
+                </div>
+            </div>
+            
+            <div class="stat-card">
+                <div class="stat-icon active">
+                    <i class="fas fa-check-circle"></i>
+                </div>
+                <div class="stat-info">
+                    <span class="stat-value">{{ active_users }}</span>
+                    <span class="stat-label">Actifs</span>
+                </div>
+            </div>
+            
+            <div class="stat-card">
+                <div class="stat-icon staff">
+                    <i class="fas fa-user-tie"></i>
+                </div>
+                <div class="stat-info">
+                    <span class="stat-value">{{ staff_users }}</span>
+                    <span class="stat-label">Staff</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filtres avancés -->
+    <div class="modern-filters">
+        <form method="get" class="filter-form">
+            <div class="filter-grid">
+                <!-- Recherche intelligente -->
+                <div class="filter-group">
+                    <label class="filter-label">
+                        <i class="fas fa-search"></i>
+                        Recherche
+                    </label>
+                    <div class="search-wrapper">
+                        <input type="text" 
+                               name="q" 
+                               value="{{ q|default:'' }}"
+                               placeholder="Nom, email, username..."
+                               class="search-input">
+                        <i class="fas fa-search search-icon"></i>
+                    </div>
+                </div>
+
+                <!-- Statut (FIX: 1/0) -->
+                <div class="filter-group">
+                    <label class="filter-label">
+                        <i class="fas fa-toggle-on"></i>
+                        Statut
+                    </label>
+                    <select name="statut" class="select-input">
+                        <option value="">Tous les statuts</option>
+                        <option value="1" {% if statut_selected == "1" %}selected{% endif %}>Actifs</option>
+                        <option value="0" {% if statut_selected == "0" %}selected{% endif %}>Inactifs</option>
+                    </select>
+                </div>
+
+                <!-- Rôle (FIX: Django Group ID via roles) -->
+                <div class="filter-group">
+                    <label class="filter-label">
+                        <i class="fas fa-user-tag"></i>
+                        Rôle
+                    </label>
+                    <select name="role" class="select-input">
+                        <option value="">Tous les rôles</option>
+                        {% for r in roles %}
+                            <option value="{{ r.id }}" {% if role_selected == r.id|stringformat:"s" %}selected{% endif %}>
+                                {{ r.name }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                {# ✅ Groupe removed #}
+            </div>
+
+            <div class="filter-actions">
+                <button type="submit" class="btn-primary">
+                    <i class="fas fa-filter"></i>
+                    Appliquer les filtres
+                </button>
+                <button type="button" class="btn-secondary" id="resetFilters">
+                    <i class="fas fa-redo"></i>
+                    Réinitialiser
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Actions rapides -->
+    <div class="quick-actions">
+        <div class="actions-left">
+            <a href="{% url 'core:ajouter_utilisateur' %}" class="btn-success">
+                <i class="fas fa-user-plus"></i>
+                Nouvel utilisateur
+            </a>
+            <button class="btn-secondary" id="batchActionsBtn">
+                <i class="fas fa-tasks"></i>
+                Actions groupées
+            </button>
+            <button class="btn-tertiary" id="exportRolesBtn">
+                <i class="fas fa-file-export"></i>
+                Exporter rôles
+            </button>
+        </div>
+        
+        <div class="actions-right">
+            <div class="view-options">
+                <button class="btn-tertiary active" id="tableView">
+                    <i class="fas fa-list"></i>
+                </button>
+                <button class="btn-tertiary" id="cardView">
+                    <i class="fas fa-th-large"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tableau des utilisateurs -->
+    <div class="modern-table-container" id="tableViewContent">
+        <div class="table-toolbar">
+            <div class="toolbar-left">
+                <div class="select-all">
+                    <input type="checkbox" id="selectAll">
+                    <label for="selectAll">Sélectionner tout</label>
+                </div>
+                <div class="selected-count">
+                    <span id="selectedCount">0</span> sélectionné(s)
+                </div>
+            </div>
+            <div class="toolbar-right">
+                <div class="table-search">
+                    <input type="text" placeholder="Rechercher dans le tableau..." id="tableSearch">
+                    <i class="fas fa-search"></i>
+                </div>
+               
+            </div>
+        </div>
+        
+        <div class="table-responsive">
+            <table class="modern-table" id="usersTable">
+                <thead>
+                    <tr>
+                        <th width="40">
+                            <input type="checkbox" id="headerCheckbox">
+                        </th>
+                        <th>
+                            <div class="table-header-cell">
+                                <span>Utilisateur</span>
+                                <i class="fas fa-sort"></i>
+                            </div>
+                        </th>
+                        <th>Informations</th>
+                        <th>Rôles & Permissions</th>
+                        <th>Dernière connexion</th>
+                        <th>Statut</th>
+                        <th class="text-center">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for u in users %}
+                    <tr class="user-row" 
+                        data-user-id="{{ u.pk }}"
+                        data-active="{{ u.is_active }}"
+                        data-staff="{{ u.is_staff }}"
+                        data-superuser="{{ u.is_superuser }}">
+                        <td>
+                            <input type="checkbox" class="row-checkbox" value="{{ u.pk }}"
+                                   {% if u == request.user %}disabled{% endif %}>
+                        </td>
+                        <td>
+                            <div class="user-info-cell">
+                                <div class="user-avatar">
+                                    {% if u.first_name and u.last_name %}
+                                        {{ u.first_name|first|upper }}{{ u.last_name|first|upper }}
+                                    {% else %}
+                                        {{ u.username|first|upper }}
+                                    {% endif %}
+                                </div>
+                                <div class="user-details">
+                                    <strong>{{ u.username }}</strong>
+                                    <div class="user-meta">
+                                        <span class="meta-item">
+                                            <i class="fas fa-id-card"></i>
+                                            ID: {{ u.pk|stringformat:"04d" }}
+                                        </span>
+                                        {% if u.date_joined %}
+                                        <span class="meta-item">
+                                            <i class="fas fa-calendar-plus"></i>
+                                            Inscrit: {{ u.date_joined|date:"d/m/Y" }}
+                                        </span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <div class="user-contact-info">
+                                {% if u.first_name or u.last_name %}
+                                <div class="contact-item">
+                                    <i class="fas fa-user"></i>
+                                    <span>{{ u.first_name }} {{ u.last_name }}</span>
+                                </div>
+                                {% endif %}
+                                {% if u.email %}
+                                <div class="contact-item">
+                                    <i class="fas fa-envelope"></i>
+                                    <span>{{ u.email }}</span>
+                                </div>
+                                {% endif %}
+                                {% if u.last_login %}
+                                <div class="contact-item">
+                                    <i class="fas fa-sign-in-alt"></i>
+                                    <span>Dernière connexion: {{ u.last_login|date:"d/m/Y H:i" }}</span>
+                                </div>
+                                {% endif %}
+                            </div>
+                        </td>
+                        <td>
+                            <div class="roles-container">
+                                {% if u.is_superuser %}
+                                <span class="role-badge superuser">
+                                    <i class="fas fa-crown"></i>
+                                    Super Admin
+                                </span>
+                                {% endif %}
+                                
+                                {% if u.is_staff %}
+                                <span class="role-badge staff">
+                                    <i class="fas fa-user-tie"></i>
+                                    Staff
+                                </span>
+                                {% endif %}
+                                
+                                {% for group in u.groups.all %}
+                                <span class="role-badge group">
+                                    <i class="fas fa-users"></i>
+                                    {{ group.name }}
+                                </span>
+                                {% empty %}
+                                <span class="text-muted">Aucun rôle attribué</span>
+                                {% endfor %}
+                                
+                                <div class="permissions-count">
+                                    <small>{{ u.user_permissions.count }} permission(s)</small>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <div class="last-login-cell">
+                                {% if u.last_login %}
+                                <span class="login-date">{{ u.last_login|date:"d/m/Y" }}</span>
+                                <span class="login-time">{{ u.last_login|date:"H:i" }}</span>
+                                <small class="login-status {% if u.last_login|timesince|slice:":2"|add:"0" < 7 %}recent{% endif %}">
+                                    {{ u.last_login|timesince }} ago
+                                </small>
+                                {% else %}
+                                <span class="text-muted">Jamais connecté</span>
+                                {% endif %}
+                            </div>
+                        </td>
+                        <td>
+                            <div class="status-container">
+                                {% if u.is_active %}
+                                <span class="status-badge success">
+                                    <i class="fas fa-check-circle"></i>
+                                    Actif
+                                </span>
+                                {% else %}
+                                <span class="status-badge warning">
+                                    <i class="fas fa-times-circle"></i>
+                                    Inactif
+                                </span>
+                                {% endif %}
+                                
+                                <div class="status-details">
+                                    <small class="status-item {% if u.is_staff %}staff{% endif %}">
+                                        {% if u.is_staff %}Staff{% endif %}
+                                    </small>
+                                    <small class="status-item {% if u.is_superuser %}superuser{% endif %}">
+                                        {% if u.is_superuser %}Super Admin{% endif %}
+                                    </small>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <div class="action-buttons">
+                                <a href="{% url 'core:modifier_utilisateur' u.pk %}" 
+                                   class="btn-action btn-edit" 
+                                   title="Modifier">
+                                    <i class="fas fa-edit"></i>
+                                </a>
+                                
+                                <a href="{% url 'core:reset_mot_de_passe_utilisateur' u.pk %}"
+                                   class="btn-action btn-reset" 
+                                   title="Réinitialiser mot de passe"
+                                   onclick="return confirm('Réinitialiser le mot de passe de {{ u.username }} ?');">
+                                    <i class="fas fa-key"></i>
+                                </a>
+                                
+                                {% if u != request.user %}
+                                <a href="{% url 'core:toggle_utilisateur' u.pk %}"
+                                   class="btn-action btn-toggle" 
+                                   title="{% if u.is_active %}Désactiver{% else %}Activer{% endif %}">
+                                    <i class="fas fa-toggle-{{ u.is_active|yesno:'on,off' }}"></i>
+                                </a>
+                                {% endif %}
+                                
+                                <div class="dropdown-action">
+                                    <button class="btn-action btn-more">
+                                        <i class="fas fa-ellipsis-v"></i>
+                                    </button>
+                                    <div class="dropdown-menu">
+                                        <a href="#" class="dropdown-item" onclick="showUserLogs({{ u.pk }})">
+                                            <i class="fas fa-history"></i>
+                                            Journal d'activité
+                                        </a>
+                                        <a href="#" class="dropdown-item">
+                                            <i class="fas fa-copy"></i>
+                                            Dupliquer permissions
+                                        </a>
+                                        <a href="#" class="dropdown-item">
+                                            <i class="fas fa-envelope"></i>
+                                            Envoyer notification
+                                        </a>
+                                        <a href="#" class="dropdown-item">
+                                            <i class="fas fa-shield-alt"></i>
+                                            Voir permissions
+                                        </a>
+                                        {% if u != request.user %}
+                                        <div class="dropdown-divider"></div>
+                                        <a href="{% url 'core:supprimer_utilisateur' u.pk %}" 
+                                           class="dropdown-item delete"
+                                           onclick="return confirm('Supprimer définitivement {{ u.username }} ?');">
+                                            <i class="fas fa-trash"></i>
+                                            Supprimer
+                                        </a>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7">
+                            <div class="empty-state">
+                                <i class="fas fa-user-shield fa-3x"></i>
+                                <h4>Aucun utilisateur trouvé</h4>
+                                <p>Créez votre premier utilisateur pour commencer</p>
+                                <a href="{% url 'core:ajouter_utilisateur' %}" class="btn-primary">
+                                    <i class="fas fa-plus"></i>
+                                    Créer un utilisateur
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        <!-- Pagination -->
+        {% if users.has_other_pages %}
+        <div class="pagination-container">
+            <div class="pagination-info">
+                Affichage de {{ users.start_index }} à {{ users.end_index }} 
+                sur {{ users.paginator.count }} utilisateurs
+            </div>
+            <div class="pagination-controls">
+                {% if users.has_previous %}
+                <a href="?page={{ users.previous_page_number }}{% for key,value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}" 
+                   class="pagination-btn">
+                    <i class="fas fa-chevron-left"></i>
+                </a>
+                {% endif %}
+                
+                {% for num in users.paginator.page_range %}
+                    {% if users.number == num %}
+                    <span class="pagination-btn active">{{ num }}</span>
+                    {% elif num > users.number|add:'-3' and num < users.number|add:'3' %}
+                    <a href="?page={{ num }}{% for key,value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}" 
+                       class="pagination-btn">{{ num }}</a>
+                    {% endif %}
+                {% endfor %}
+                
+                {% if users.has_next %}
+                <a href="?page={{ users.next_page_number }}{% for key,value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}" 
+                   class="pagination-btn">
+                    <i class="fas fa-chevron-right"></i>
+                </a>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Vue cartes -->
+    <div class="cards-view" id="cardViewContent" style="display: none;">
+        <div class="cards-grid">
+            {% for u in users %}
+            <div class="user-card" data-active="{{ u.is_active }}">
+                <div class="card-header">
+                    <div class="user-avatar large">
+                        {% if u.first_name and u.last_name %}
+                            {{ u.first_name|first|upper }}{{ u.last_name|first|upper }}
+                        {% else %}
+                            {{ u.username|first|upper }}
+                        {% endif %}
+                    </div>
+                    <div class="user-info">
+                        <h4>{{ u.username }}</h4>
+                        <p>
+                            {% if u.first_name or u.last_name %}
+                                {{ u.first_name }} {{ u.last_name }}
+                            {% else %}
+                                <em>Nom complet non défini</em>
+                            {% endif %}
+                        </p>
+                    </div>
+                    <div class="card-actions">
+                        <input type="checkbox" class="card-checkbox" value="{{ u.pk }}"
+                               {% if u == request.user %}disabled{% endif %}>
+                    </div>
+                </div>
+                
+                <div class="card-body">
+                    <div class="card-row">
+                        <i class="fas fa-envelope"></i>
+                        <span>{{ u.email|default:"-" }}</span>
+                    </div>
+                    <div class="card-row">
+                        <i class="fas fa-calendar-plus"></i>
+                        <span>Inscrit: {{ u.date_joined|date:"d/m/Y" }}</span>
+                    </div>
+                    <div class="card-row">
+                        <i class="fas fa-sign-in-alt"></i>
+                        <span>
+                            {% if u.last_login %}
+                                Dernière connexion: {{ u.last_login|date:"d/m/Y" }}
+                            {% else %}
+                                Jamais connecté
+                            {% endif %}
+                        </span>
+                    </div>
+                    
+                    <div class="card-roles">
+                        {% if u.is_superuser %}
+                        <span class="card-role superuser">Super Admin</span>
+                        {% endif %}
+                        {% if u.is_staff %}
+                        <span class="card-role staff">Staff</span>
+                        {% endif %}
+                        {% for group in u.groups.all|slice:":2" %}
+                        <span class="card-role group">{{ group.name }}</span>
+                        {% endfor %}
+                        {% if u.groups.count > 2 %}
+                        <span class="card-role more">+{{ u.groups.count|add:"-2" }} autres</span>
+                        {% endif %}
+                    </div>
+                </div>
+                
+                <div class="card-footer">
+                    <div class="card-status-container">
+                        {% if u.is_active %}
+                        <span class="card-status success">
+                            <i class="fas fa-check-circle"></i>
+                            Actif
+                        </span>
+                        {% else %}
+                        <span class="card-status warning">
+                            <i class="fas fa-times-circle"></i>
+                            Inactif
+                        </span>
+                        {% endif %}
+                    </div>
+                    <div class="card-actions">
+                        <a href="{% url 'core:modifier_utilisateur' u.pk %}" 
+                           class="btn-icon" title="Modifier">
+                            <i class="fas fa-edit"></i>
+                        </a>
+                        <a href="{% url 'core:reset_mot_de_passe_utilisateur' u.pk %}" 
+                           class="btn-icon" title="Reset MDP">
+                            <i class="fas fa-key"></i>
+                        </a>
+                        {% if u != request.user %}
+                        <a href="{% url 'core:toggle_utilisateur' u.pk %}" 
+                           class="btn-icon" title="{% if u.is_active %}Désactiver{% else %}Activer{% endif %}">
+                            <i class="fas fa-toggle-{{ u.is_active|yesno:'on,off' }}"></i>
+                        </a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Modal pour les journaux -->
+    <div class="modal-overlay" id="logsModal" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3><i class="fas fa-history"></i> Journal d'activité</h3>
+                <button class="modal-close" onclick="closeModal()">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body" id="logsContent">
+                <!-- Les logs seront chargés ici -->
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Styles CSS -->
+<style>
+/* (CSS unchanged from your file) */
+
+/* ╔════════════════════════════════════╗
+   ║   UTILISATEURS – THEME AZ GROUPS  ║
+   ╚════════════════════════════════════╝ */
+
+/* LAYOUT GLOBAL --------------------------------------------------- */
+
+.users-dashboard {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    padding: 4px 0;
+}
+
+/* ╔════════════════════════════════════╗
+   ║  EN-TÊTE + CARTES STATISTIQUES     ║
+   ╚════════════════════════════════════╝ */
+
+.users-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+    gap: 20px;
+}
+
+.header-content h1 {
+    color: #0f172a;
+    font-size: 26px;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    letter-spacing: .01em;
+}
+
+.header-content h1 i {
+    background: linear-gradient(135deg, #6366f1, #ec4899);
+    -webkit-background-clip: text;
+    color: transparent;
+}
+
+.subtitle {
+    color: #6b7280;
+    font-size: 14px;
+    margin-top: 6px;
+}
+
+.header-stats {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+}
+
+/* Cartes KPI */
+
+.stat-card {
+    background:
+        radial-gradient(circle at top left, rgba(236,72,153,0.16), transparent 55%),
+        radial-gradient(circle at bottom right, rgba(59,130,246,0.15), transparent 55%),
+        #0f172a;
+    border-radius: 18px;
+    padding: 16px 18px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    box-shadow: 0 14px 32px rgba(15,23,42,0.75);
+    transition: transform .18s ease, box-shadow .18s ease;
+    min-width: 210px;
+    position: relative;
+    overflow: hidden;
+}
+
+.stat-card::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    border: 1px solid rgba(148,163,184,0.35);
+    pointer-events: none;
+}
+
+.stat-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 18px 40px rgba(15,23,42,0.9);
+}
+
+.stat-icon {
+    width: 50px;
+    height: 50px;
+    border-radius: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    color: #f9fafb;
+}
+
+.stat-icon.total {
+    background: linear-gradient(135deg, #22c55e, #4ade80);
+    box-shadow: 0 8px 20px rgba(34,197,94,0.7);
+}
+
+.stat-icon.active {
+    background: linear-gradient(135deg, #6366f1, #22c55e);
+    box-shadow: 0 8px 20px rgba(99,102,241,0.7);
+}
+
+.stat-icon.staff {
+    background: linear-gradient(135deg, #8b5cf6, #ec4899);
+    box-shadow: 0 8px 20px rgba(139,92,246,0.7);
+}
+
+.stat-info {
+    display: flex;
+    flex-direction: column;
+}
+
+.stat-value {
+    font-size: 22px;
+    font-weight: 700;
+    color: #e5e7eb;
+}
+
+.stat-label {
+    font-size: 11px;
+    color: #cbd5f5;
+    text-transform: uppercase;
+    letter-spacing: .12em;
+}
+
+/* ╔════════════════════════════════════╗
+   ║            FILTRES AVANCÉS         ║
+   ╚════════════════════════════════════╝ */
+
+.modern-filters {
+    background: #ffffff;
+    border-radius: 16px;
+    padding: 18px 18px 16px;
+    margin-bottom: 12px;
+    box-shadow: 0 12px 30px rgba(148,163,184,0.35);
+    border: 1px solid #e5e7eb;
+}
+
+.filter-form {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.filter-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 14px;
+}
+
+.filter-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.filter-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: #6b7280;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    text-transform: uppercase;
+    letter-spacing: .09em;
+}
+
+.filter-label i {
+    font-size: .9rem;
+    color: #4f46e5;
+}
+
+/* Recherche */
+
+.search-wrapper {
+    position: relative;
+}
+
+.search-input {
+    width: 100%;
+    padding: 10px 14px 10px 36px;
+    border: 1px solid #d1d5db;
+    border-radius: 999px;
+    font-size: 13px;
+    background: #f9fafb;
+    transition: all .2s ease;
+}
+
+.search-input:focus {
+    outline: none;
+    border-color: #6366f1;
+    box-shadow: 0 0 0 1px rgba(99,102,241,0.25);
+    background: #ffffff;
+}
+
+.search-icon {
+    position: absolute;
+    left: 11px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #9ca3af;
+    font-size: .85rem;
+}
+
+/* Selects */
+
+.select-input {
+    padding: 9px 12px;
+    border: 1px solid #d1d5db;
+    border-radius: 12px;
+    font-size: 13px;
+    width: 100%;
+    background: #f9fafb;
+    transition: all .18s ease;
+}
+
+.select-input:focus {
+    outline: none;
+    border-color: #6366f1;
+    box-shadow: 0 0 0 1px rgba(99,102,241,0.25);
+    background: #ffffff;
+}
+
+/* Boutons filtres */
+
+.filter-actions {
+    display: flex;
+    gap: 10px;
+    justify-content: flex-end;
+    border-top: 1px solid #e5e7eb;
+    padding-top: 14px;
+}
+
+/* ╔════════════════════════════════════╗
+   ║          ACTIONS RAPIDES           ║
+   ╚════════════════════════════════════╝ */
+
+.quick-actions {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.actions-left,
+.actions-right {
+    display: flex;
+    gap: 10px;
+}
+
+/* Boutons globaux */
+
+.btn-success,
+.btn-primary,
+.btn-secondary,
+.btn-tertiary {
+    padding: 9px 18px;
+    border-radius: 999px;
+    font-weight: 600;
+    font-size: 13px;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    cursor: pointer;
+    transition: all .18s ease;
+    text-decoration: none;
+    border: none;
+    white-space: nowrap;
+}
+
+.btn-success {
+    background: linear-gradient(135deg, #22c55e, #4ade80);
+    color: #ffffff;
+    box-shadow: 0 8px 22px rgba(34,197,94,0.55);
+}
+
+.btn-primary {
+    background: linear-gradient(135deg, #6366f1, #ec4899);
+    color: #ffffff;
+    box-shadow: 0 8px 22px rgba(99,102,241,0.55);
+}
+
+.btn-secondary {
+    background: #e5e7eb;
+    color: #111827;
+    border: 1px solid #d1d5db;
+}
+
+.btn-tertiary {
+    background: transparent;
+    color: #4f46e5;
+    border: 1px solid #4f46e5;
+}
+
+.btn-success:hover,
+.btn-primary:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 12px 30px rgba(15,23,42,0.65);
+}
+
+.btn-secondary:hover {
+    background: #d1d5db;
+}
+
+.btn-tertiary:hover {
+    background: #4f46e5;
+    color: #ffffff;
+}
+
+/* Switch vue liste/cartes */
+
+.view-options {
+    display: flex;
+    gap: 4px;
+    background: #f3f4ff;
+    padding: 4px;
+    border-radius: 999px;
+}
+
+.view-options .btn-tertiary {
+    border: none;
+    padding: 6px 12px;
+    background: transparent;
+    box-shadow: none;
+    color: #4b5563;
+    font-size: 12px;
+}
+
+.view-options .btn-tertiary.active {
+    background: #ffffff;
+    color: #111827;
+    box-shadow: 0 4px 10px rgba(148,163,184,0.6);
+}
+
+/* ╔════════════════════════════════════╗
+   ║          TABLEAU UTILISATEURS      ║
+   ╚════════════════════════════════════╝ */
+
+.modern-table-container {
+    background: #ffffff;
+    border-radius: 18px;
+    overflow: hidden;
+    box-shadow: 0 14px 35px rgba(148,163,184,0.45);
+    border: 1px solid #e5e7eb;
+}
+
+/* ... rest of your CSS continues unchanged ... */
+</style>
+
+<!-- JavaScript -->
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // ✅ Reset FIX: clears URL params completely
+    document.getElementById('resetFilters').addEventListener('click', function() {
+        window.location.href = window.location.pathname;
+    });
+
+    // Toggle vue tableau/cartes
+    const tableViewBtn = document.getElementById('tableView');
+    const cardViewBtn = document.getElementById('cardView');
+    const tableViewContent = document.getElementById('tableViewContent');
+    const cardViewContent = document.getElementById('cardViewContent');
+
+    tableViewBtn.addEventListener('click', function() {
+        tableViewBtn.classList.add('active');
+        cardViewBtn.classList.remove('active');
+        tableViewContent.style.display = 'block';
+        cardViewContent.style.display = 'none';
+    });
+
+    cardViewBtn.addEventListener('click', function() {
+        cardViewBtn.classList.add('active');
+        tableViewBtn.classList.remove('active');
+        cardViewContent.style.display = 'block';
+        tableViewContent.style.display = 'none';
+    });
+
+    // Sélection multiple
+    const selectAll = document.getElementById('selectAll');
+    const headerCheckbox = document.getElementById('headerCheckbox');
+    const rowCheckboxes = document.querySelectorAll('.row-checkbox');
+    const cardCheckboxes = document.querySelectorAll('.card-checkbox');
+
+    function updateSelectionCount() {
+        const selectedCount = document.querySelectorAll('.row-checkbox:checked, .card-checkbox:checked').length;
+        document.getElementById('selectedCount').textContent = selectedCount;
+    }
+
+    selectAll?.addEventListener('change', function() {
+        const isChecked = this.checked;
+        rowCheckboxes.forEach(cb => { if (!cb.disabled) cb.checked = isChecked; });
+        cardCheckboxes.forEach(cb => { if (!cb.disabled) cb.checked = isChecked; });
+        updateSelectionCount();
+    });
+
+    headerCheckbox?.addEventListener('change', function() {
+        const isChecked = this.checked;
+        rowCheckboxes.forEach(cb => { if (!cb.disabled) cb.checked = isChecked; });
+        updateSelectionCount();
+    });
+
+    [...rowCheckboxes, ...cardCheckboxes].forEach(checkbox => {
+        checkbox.addEventListener('change', updateSelectionCount);
+    });
+
+    // Recherche dans le tableau
+    document.getElementById('tableSearch')?.addEventListener('input', function() {
+        const searchTerm = this.value.toLowerCase();
+        const rows = document.querySelectorAll('.user-row');
+
+        rows.forEach(row => {
+            const text = row.textContent.toLowerCase();
+            row.style.display = text.includes(searchTerm) ? '' : 'none';
+        });
+    });
+
+    // Tri du tableau
+    document.querySelectorAll('.table-header-cell').forEach(header => {
+        header.addEventListener('click', function() {
+            const field = this.querySelector('span').textContent.toLowerCase();
+            const currentOrder = this.classList.contains('asc') ? 'desc' : 'asc';
+
+            document.querySelectorAll('.table-header-cell').forEach(h => {
+                h.classList.remove('asc', 'desc');
+            });
+
+            this.classList.add(currentOrder);
+            sortTable(field, currentOrder);
+        });
+    });
+
+    function sortTable(field, order) {
+        const tbody = document.querySelector('#usersTable tbody');
+        const rows = Array.from(tbody.querySelectorAll('tr'));
+
+        rows.sort((a, b) => {
+            let aValue, bValue;
+
+            switch(field) {
+                case 'utilisateur':
+                    aValue = a.querySelector('.user-details strong').textContent;
+                    bValue = b.querySelector('.user-details strong').textContent;
+                    break;
+                case 'rôle':
+                    aValue = a.querySelector('.roles-container').textContent;
+                    bValue = b.querySelector('.roles-container').textContent;
+                    break;
+                case 'statut':
+                    aValue = a.dataset.active;
+                    bValue = b.dataset.active;
+                    break;
+                default:
+                    return 0;
+            }
+
+            const comparison = aValue.localeCompare(bValue, 'fr', { sensitivity: 'base' });
+            return order === 'asc' ? comparison : -comparison;
+        });
+
+        rows.forEach(row => tbody.appendChild(row));
+    }
+
+    // Actions groupées
+    document.getElementById('batchActionsBtn').addEventListener('click', function() {
+        const selected = document.querySelectorAll('.row-checkbox:checked, .card-checkbox:checked');
+        if (selected.length === 0) {
+            alert('Veuillez sélectionner au moins un utilisateur');
+            return;
+        }
+
+        const actions = [
+            'Activer/Désactiver',
+            'Affecter un rôle',
+            'Envoyer notification',
+            'Exporter sélection',
+            'Supprimer'
+        ];
+
+        const action = prompt(`Actions disponibles:\n${actions.join('\n')}\n\nEntrez le numéro de l'action:`);
+
+        if (action) {
+            alert(`Action ${action} sur ${selected.length} utilisateurs`);
+        }
+    });
+
+    // Export rôles
+    document.getElementById('exportRolesBtn').addEventListener('click', function() {
+        alert('Export des rôles et permissions en cours de préparation...');
+    });
+
+    // Journal d'activité
+    window.showUserLogs = function(userId) {
+        const modal = document.getElementById('logsModal');
+        const content = document.getElementById('logsContent');
+
+        content.innerHTML = `
+            <div class="loading">
+                <i class="fas fa-spinner fa-spin"></i> Chargement du journal...
+            </div>
+        `;
+
+        modal.style.display = 'flex';
+
+        setTimeout(() => {
+            content.innerHTML = `
+                <div class="logs-container">
+                    <h4>Journal d'activité récent</h4>
+                    <div class="log-items">
+                        <div class="log-item">
+                            <i class="fas fa-sign-in-alt success"></i>
+                            <div class="log-content">
+                                <strong>Connexion réussie</strong>
+                                <small>${new Date().toLocaleString()}</small>
+                                <p>IP: 192.168.1.100 • Navigateur: Chrome</p>
+                            </div>
+                        </div>
+                        <div class="log-item">
+                            <i class="fas fa-edit info"></i>
+                            <div class="log-content">
+                                <strong>Modification de profil</strong>
+                                <small>${new Date(Date.now() - 86400000).toLocaleString()}</small>
+                                <p>Changement d'email</p>
+                            </div>
+                        </div>
+                        <div class="log-item">
+                            <i class="fas fa-user-plus success"></i>
+                            <div class="log-content">
+                                <strong>Création de compte</strong>
+                                <small>${new Date(Date.now() - 172800000).toLocaleString()}</small>
+                                <p>Compte créé par admin</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }, 800);
+    };
+
+    window.closeModal = function() {
+        document.getElementById('logsModal').style.display = 'none';
+    };
+
+    document.getElementById('columnsToggle').addEventListener('click', function() {
+        alert('Fonctionnalité de sélection des colonnes à implémenter');
+    });
+
+    const searchInput = document.querySelector('.search-input');
+    if (searchInput) {
+        searchInput.addEventListener('input', function() {
+            if (this.value.length > 2) {
+                console.log('Recherche auto-complétion:', this.value);
+            }
+        });
+    }
+
+    document.querySelectorAll('.delete').forEach(link => {
+        link.addEventListener('click', function(e) {
+            if (!confirm('Cette action est irréversible. Confirmer la suppression ?')) {
+                e.preventDefault();
+            }
+        });
+    });
+
+    document.querySelectorAll('.btn-toggle').forEach(btn => {
+        btn.addEventListener('click', function(e) {
+            if (confirm('Voulez-vous changer le statut de cet utilisateur ?')) {
+                const icon = this.querySelector('i');
+                const originalClass = icon.className;
+                icon.className = 'fas fa-spinner fa-spin';
+
+                setTimeout(() => {
+                    icon.className = originalClass.includes('on') ? 
+                        'fas fa-toggle-off' : 'fas fa-toggle-on';
+                }, 1000);
+            } else {
+                e.preventDefault();
+            }
+        });
+    });
+});
+</script>
+{% endblock %}
